@@ -422,7 +422,8 @@ async function keep(s, button) {
 
 // The position can arrive after the bird is saved, so it is added when it comes.
 async function addPlace(item, position) {
-  $("catch-pick").hidden = true;
+  $("catch-pick").hidden = $("catch-map").hidden = true;
+  birdMap.clearDrop();
   $("catch-place").textContent = "Finder stedet.";
   const { place: p, problem } = await position;
   const saved = (await store.all()).find((c) => c.id === item.id);
@@ -433,6 +434,9 @@ async function addPlace(item, position) {
       : "Telefonen ville ikke fortælle, hvor du er.";
   $("catch-pick").hidden = Boolean(p);
   $("catch-pick").onclick = () => pickPlace(item);
+  const watching = () => current.id === item.id && !$("catch").hidden;
+  // Without a connection there is no little map, but the place is saved all the same.
+  if (p && watching()) birdMap.dropPin($("catch-map"), { ...p, src: current.url }, watching).catch(console.error);
 }
 
 const byDate = (catches) => catches.sort((a, b) => a.date.localeCompare(b.date));
@@ -447,7 +451,7 @@ function celebrate(s, catchesBefore, catchesAfter) {
   const levelUp = after.level === before.level ? "" : `. Du er nu ${after.level}!`;
   countUp($("catch-points"), 0, after.points - before.points, (n) => `+${n} point${levelUp}`);
   $("catch-badges").replaceChildren(...won.map((b) => el("li", { className: "earned" },
-    el("b", { textContent: b.name }), el("span", { textContent: "Nyt mærke" }))));
+    el("b", { textContent: b.name }), el("span", { textContent: "Nyt mærke:" }))));
   $("feathers").replaceChildren(...Array.from({ length: isNew ? 14 : 5 }, (_, i) => {
     const f = el("i");
     f.style.cssText = `--x:${Math.round(Math.random() * 100)}%;--d:${(i % 7) * 0.12}s;--t:${Math.round(Math.random() * 360)}deg`;
