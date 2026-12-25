@@ -11,15 +11,19 @@ function load() {
   return loading;
 }
 
+function addStreets(target) {
+  target.attributionControl.setPrefix(false);
+  return L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+  }).addTo(target);
+}
+
 async function ready(box) {
   await load();
   if (!map) {
     map = L.map(box, { zoomControl: false }).fitBounds(DENMARK);
     L.control.zoom({ zoomInTitle: "Zoom ind", zoomOutTitle: "Zoom ud" }).addTo(map);
-    map.attributionControl.setPrefix(false);
-    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-    }).addTo(map);
+    addStreets(map);
     pins = L.layerGroup().addTo(map);
     map.on("zoomend", () => drawPins?.());
   }
@@ -73,4 +77,35 @@ export async function startPicking(box, from) {
 export function picked() {
   const { lat, lng } = map.getCenter().wrap();
   return { lat, lng };
+}
+
+let small; // the little map on the "Fanget!" screen
+
+export function clearDrop() {
+  small?.remove();
+  small = undefined;
+}
+
+// Shows the place on a little map and lets a pin with the photo fall onto it.
+// stillWanted is asked after each wait, because the user may have moved on.
+export async function dropPin(box, { lat, lng, src }, stillWanted) {
+  await load();
+  if (!stillWanted()) return;
+  clearDrop();
+  box.hidden = false;
+  const mine = small = L.map(box, {
+    zoomControl: false, dragging: false, touchZoom: false, scrollWheelZoom: false, doubleClickZoom: false, boxZoom: false, keyboard: false,
+  }).setView([lat, lng], 15);
+  // Give the streets a moment to appear first, but do not wait for a slow connection.
+  await Promise.race([
+    new Promise((r) => addStreets(mine).once("load", r)),
+    new Promise((r) => setTimeout(r, 1500)),
+  ]);
+  if (small !== mine || !stillWanted()) return;
+  const pin = document.createElement("div");
+  const head = document.createElement("div");
+  head.className = "drop-head";
+  head.append(Object.assign(new Image(), { src, alt: "" }));
+  pin.append(document.createElement("i"), document.createElement("i"), head);
+  L.marker([lat, lng], { icon: L.divIcon({ html: pin, className: "drop", iconSize: [0, 0] }), interactive: false }).addTo(mine);
 }
