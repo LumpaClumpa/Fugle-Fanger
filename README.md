@@ -9,7 +9,7 @@ Tag et billede af en fugl, få dens danske navn, og læg den i din samling.
 ## Det kan appen
 
 - **Kend fuglen.** Tag et billede eller vælg et fra Fotos, og zoom ind på fuglen. Er appen i tvivl, viser den tre bud, og du kan altid selv søge efter arten.
-- **Saml.** Hver art bliver et frimærke i samlingen med billede og dato. Tomme pladser viser almindelige fugle, du mangler.
+- **Saml.** Hver art bliver et frimærke i samlingen med billede og dato. Fanen **Alle fugle** viser alle 436 arter, både fangede og manglende, og kan sorteres efter navn, senest fanget og sjældenhed.
 - **Få point.** Sjældne fugle giver flere point. Du stiger i niveau og kan låse op for 12 mærker.
 - **Se kortet.** Kortet viser, hvor du fangede fuglene, og du kan vælge én art ad gangen.
 - **Gem en kopi.** Samlingen kan gemmes som en fil og hentes ind igen.
