@@ -65,13 +65,20 @@
   <section id="album" class="view">
     <header>
       <h1>Fugle Fanger</h1>
+      <button id="scene" aria-label="Rødhalsen. Tryk for at høre den synge."></button>
+      <p id="say" aria-live="polite"></p>
       <p id="count" aria-live="polite"></p>
       <div id="level">
         <p><b id="level-name"></b><span id="points"></span></p>
-        <progress id="level-bar" max="1" aria-label="Vej til næste niveau"></progress>
+        <div id="level-bar" role="progressbar" aria-label="Vej til næste niveau" aria-valuemin="0" aria-valuemax="100"><i></i></div>
         <p id="level-next"></p>
       </div>
     </header>
+    <div id="place-card" hidden>
+      <h2>Sæt fugle på kortet automatisk</h2>
+      <p id="place-text">Slå placering til, så husker appen, hvor du tog hvert billede. Tryk Tillad, når telefonen spørger.</p>
+      <button id="place-on" class="quiet">Slå placering til</button>
+    </div>
     <div id="caught" class="sheet"></div>
     <div id="wanted-wrap">
       <h2>Almindelige fugle, du kan finde</h2>
@@ -114,7 +121,8 @@
   </section>
 
   <section id="working" class="view" hidden>
-    <img id="working-photo" class="photo" alt="">
+    <div class="scan"><img id="working-photo" class="photo" alt=""></div>
+    <div id="working-robin"></div>
     <h1>Kigger på fuglen</h1>
     <p id="working-text" role="status"></p>
     <progress id="load" max="1" hidden></progress>
@@ -137,6 +145,8 @@
       <div id="catch-stamp" class="stamp"></div>
     </div>
     <p id="catch-points"></p>
+    <p id="catch-place" role="status"></p>
+    <button id="catch-pick" class="quiet" hidden>Sæt på kortet</button>
     <ul id="catch-badges"></ul>
     <button id="catch-done" class="primary">Se samlingen</button>
   </section>
