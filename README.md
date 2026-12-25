@@ -19,7 +19,7 @@ Tag et billede af en fugl, få dens danske navn, og læg den i din samling.
 1. Åbn [appen](https://lumpaclumpa.github.io/Fugle-Fanger/) i Safari.
 2. Tryk på Del, og vælg **Føj til hjemmeskærm**.
 3. Åbn appen fra ikonet. Første gang henter den ca. 50 MB, så brug wi-fi.
-4. Tryk **Tillad**, når den spørger om din placering, hvis fuglene skal på kortet.
+4. Tryk **Slå placering til** og derefter **Tillad**, så kommer nye billeder selv på kortet.
 
 Derefter virker genkendelsen og samlingen også uden internet. Selve kortet kræver internet.
 
@@ -50,6 +50,7 @@ python3 -m http.server 8000
 | `map.js`, `place.js` | Kortet og billedernes placering |
 | `store.js` | Samlingen på telefonen og sikkerhedskopien |
 | `intro.js` | Åbningsanimationen |
+| `scene.js` | Rødhalsen og himlen øverst i samlingen, som følger klokken og årstiden |
 | `sw.js` | Gemmer appen på telefonen, så den virker uden internet |
 | `species.json` | Danske og latinske navne, antal observationer (`n`) og artens plads i modellens svar (`c`) |
 

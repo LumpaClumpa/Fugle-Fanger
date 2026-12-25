@@ -39,8 +39,9 @@ export async function showCatches(box, catches) {
       const near = groups.find((g) => g.at.distanceTo(at) < 48);
       if (near) near.list.push(c); else groups.push({ at, list: [c] });
     }
-    for (const { list } of groups) {
+    for (const [i, { list }] of groups.entries()) {
       const face = document.createElement("div");
+      face.style.setProperty("--i", Math.min(i, 10));
       face.append(Object.assign(new Image(), { src: list[0].src, alt: "" }));
       if (list.length > 1) face.append(Object.assign(document.createElement("b"), { textContent: list.length }));
       const names = document.createElement("div");

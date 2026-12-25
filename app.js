@@ -2,7 +2,8 @@ import { Cropper } from "./cropper.js";
 import { progress, rarity } from "./game.js";
 import * as birdMap from "./map.js";
 import { rank, SURE, UNSURE } from "./ranking.js";
-import { fromPhoto, here } from "./place.js";
+import { locate, placeOfPhoto } from "./place.js";
+import { Scene, hoppingRobin } from "./scene.js";
 import * as store from "./store.js";
 
 const $ = (id) => document.getElementById(id);
@@ -13,8 +14,11 @@ const nameOf = (sci) => bySci.get(sci)?.da ?? sci;
 const showDate = (iso) => new Date(iso).toLocaleDateString("da-DK", { day: "numeric", month: "long", year: "numeric" });
 
 const cropper = new Cropper($("frame"), $("zoom"));
+const scene = new Scene($("scene"), $("say"));
+$("working-robin").innerHTML = hoppingRobin;
+let shownPoints = 0;
 let current; // { image: ArrayBuffer, url } for the photo being identified
-let place; // promise of where that photo was taken
+let place; // promise of { place } or { problem } for that photo
 let urls = [];
 
 function el(tag, props = {}, ...children) {
@@ -46,35 +50,40 @@ await showAlbum();
 
 // --- The model -----------------------------------------------------------
 
-// Wait briefly for the service worker, so that it can store the model for use without a signal.
-await navigator.serviceWorker?.register("sw.js").catch(console.error);
-if (navigator.serviceWorker && !navigator.serviceWorker.controller)
-  await Promise.race([
-    new Promise((r) => navigator.serviceWorker.addEventListener("controllerchange", r, { once: true })),
-    new Promise((r) => setTimeout(r, 4000)),
-  ]);
-const worker = new Worker("recognizer.js", { type: "module" });
 let waiting; // { id, resolve, reject }
 let modelReady = false;
 let runId = 0;
+const starting = startWorker(); // not awaited, so the buttons work at once
 
-worker.onmessage = ({ data }) => {
-  if (data.type === "progress") {
-    $("load").hidden = data.value === 1;
-    $("load").value = data.value;
-  } else if (data.type === "ready") {
-    modelReady = true;
-  } else if (waiting && data.id === waiting.id) {
-    if (data.type === "scores") { modelReady = true; waiting.resolve(data.logits); }
-    else waiting.reject(new Error(data.message));
-    waiting = undefined;
-  }
-};
-worker.onerror = (e) => { waiting?.reject(new Error(e.message)); waiting = undefined; };
-worker.postMessage({ type: "warmup" });
+async function startWorker() {
+  // Wait briefly for the service worker, so that it can store the model for use without a signal.
+  await navigator.serviceWorker?.register("sw.js").catch(console.error);
+  if (navigator.serviceWorker && !navigator.serviceWorker.controller)
+    await Promise.race([
+      new Promise((r) => navigator.serviceWorker.addEventListener("controllerchange", r, { once: true })),
+      new Promise((r) => setTimeout(r, 4000)),
+    ]);
+  const worker = new Worker("recognizer.js", { type: "module" });
+  worker.onmessage = ({ data }) => {
+    if (data.type === "progress") {
+      $("load").hidden = data.value === 1;
+      $("load").value = data.value;
+    } else if (data.type === "ready") {
+      modelReady = true;
+    } else if (waiting && data.id === waiting.id) {
+      if (data.type === "scores") { modelReady = true; waiting.resolve(data.logits); }
+      else waiting.reject(new Error(data.message));
+      waiting = undefined;
+    }
+  };
+  worker.onerror = (e) => { waiting?.reject(new Error(e.message)); waiting = undefined; };
+  worker.postMessage({ type: "warmup" });
+  return worker;
+}
 
-function recognise(canvas) {
+async function recognise(canvas) {
   const { data } = canvas.getContext("2d").getImageData(0, 0, 384, 384);
+  const worker = await starting;
   return new Promise((resolve, reject) => {
     waiting = { id: ++runId, resolve, reject };
     worker.postMessage({ type: "identify", id: runId, pixels: data }, [data.buffer]);
@@ -92,15 +101,18 @@ async function showAlbum() {
   $("count").textContent = kinds === 0
     ? "Din samling er tom. Tag et billede af den første fugl, du ser."
     : `Du har fanget ${kinds} ${kinds === 1 ? "fugleart" : "fuglearter"}.`;
-  $("caught").replaceChildren(...[...groups].map(([sci, list]) => {
+  $("caught").replaceChildren(...[...groups].map(([sci, list], i) => {
     const b = el("button", { className: "stamp" },
       ...stampContent(sci, imageUrl(list[0].image), list.length > 1 ? `Set ${list.length} gange` : showDate(list[0].date)));
+    b.style.cssText = `--i:${Math.min(i, 8)};--lean:${[-1.2, 0.9, 0.6, -0.8, 1.1][i % 5]}deg`;
     b.onclick = () => showBird(sci);
     return b;
   }));
   const missing = COMMON.filter((s) => !groups.has(s.sci));
   $("wanted-wrap").hidden = missing.length === 0;
   $("wanted").replaceChildren(...missing.map((s) => el("div", { className: "slot", textContent: s.da })));
+  scene.refresh();
+  scene.lines = robinLines(kinds, missing);
   show("album");
 }
 
@@ -114,6 +126,36 @@ function stampContent(sci, src, note) {
   ];
 }
 
+function countUp(node, from, to, write) {
+  if (from === to || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    node.textContent = write(to);
+    return;
+  }
+  const run = (node.run = Symbol()); // a newer count on the same text stops this one
+  const start = performance.now();
+  const step = (now) => {
+    if (node.run !== run) return;
+    const k = Math.min(1, Math.max(0, (now - start) / 900));
+    node.textContent = write(Math.round(from + (to - from) * (1 - (1 - k) ** 3)));
+    if (k < 1) requestAnimationFrame(step);
+  };
+  step(start);
+}
+
+// What the robin says. It suggests birds that are still missing.
+function robinLines(kinds, missing) {
+  const pick = [...missing].sort(() => Math.random() - 0.5).slice(0, 4).map((s) => s.da.toLocaleLowerCase("da"));
+  const lines = [
+    kinds === 0 ? "Hej! Skal vi finde den første fugl?" : "Hej igen! Skal vi ud og kigge?",
+    ...pick.map((name, i) => [`Mon vi kan finde en ${name}?`, `Hold øje med en ${name}.`][i % 2]),
+    "Gå stille, så flyver de ikke.",
+    "Zoom tæt ind, så kan jeg bedre se fuglen.",
+  ];
+  if ($("scene").dataset.time === "night") lines.splice(1, 0, "Det er mørkt nu. Måske er uglerne vågne.");
+  if ($("scene").dataset.season === "winter") lines.push("Brr! Et foderbræt lokker mange fugle til.");
+  return lines;
+}
+
 function badgeItem(b) {
   return el("li", { className: b.earned ? "earned" : "" },
     el("b", { textContent: b.name }), el("span", { textContent: b.earned ? "Klaret" : b.how }));
@@ -122,8 +164,12 @@ function badgeItem(b) {
 function showProgress(p, started) {
   $("level").hidden = !started;
   $("level-name").textContent = p.level;
-  $("points").textContent = `${p.points} point`;
-  $("level-bar").value = p.next ? p.next.part : 1;
+  countUp($("points"), shownPoints, p.points, (n) => `${n} point`);
+  shownPoints = p.points;
+  const part = p.next ? p.next.part : 1;
+  $("level-bar").setAttribute("aria-valuenow", Math.round(part * 100));
+  // A moment's delay, so the bar is seen growing once the screen is up.
+  setTimeout(() => $("level-bar").firstElementChild.style.setProperty("--part", part), 250);
   $("level-next").textContent = p.next ? `${p.next.missing} point til ${p.next.name}` : "Du er nået helt til tops.";
   $("badges").replaceChildren(...[...p.badges].sort((a, b) => b.earned - a.earned).map(badgeItem));
 }
@@ -160,6 +206,32 @@ async function showBird(sci) {
   }));
   show("bird");
 }
+
+// --- Finding the phone ---------------------------------------------------
+
+const PLACE_HELP = {
+  denied: "Telefonen siger nej. Åbn Indstillinger, Anonymitet & sikkerhed, Lokalitetstjenester og Safari-websteder. Vælg \"Ved brug af appen\", luk Fugle Fanger helt, og åbn den igen.",
+  missing: "Telefonen svarede ikke. Prøv igen, gerne udenfor.",
+};
+
+async function findMe() {
+  const found = await locate();
+  if (found.place) localStorage.setItem("place", "on");
+  $("place-card").hidden = Boolean(found.place);
+  if (found.problem) $("place-text").textContent = PLACE_HELP[found.problem];
+  return found;
+}
+
+$("place-on").onclick = async () => {
+  $("place-on").disabled = true;
+  $("place-on").textContent = "Finder dig";
+  await findMe();
+  $("place-on").disabled = false;
+  $("place-on").textContent = "Prøv igen";
+};
+// Once it has worked, find the phone as soon as the app opens, so the place is ready for the first photo.
+if (localStorage.getItem("place") === "on") findMe();
+else $("place-card").hidden = false;
 
 // --- Map -----------------------------------------------------------------
 
@@ -217,7 +289,7 @@ async function openPhoto(input) {
   input.value = "";
   if (!file) return;
   // A new photo is taken here. An older one may carry its own position.
-  place = input.id === "camera" ? here() : fromPhoto(file);
+  place = input.id === "camera" ? findMe() : placeOfPhoto(file);
   const url = URL.createObjectURL(file);
   try {
     const img = new Image();
@@ -288,6 +360,7 @@ async function keep(s, button) {
     const before = byDate(await store.all());
     const item = { id: crypto.randomUUID(), sci: s.sci, date: new Date().toISOString(), image: current.image };
     await store.add(item);
+    current.id = item.id;
     celebrate(s, before, [...before, item]);
     addPlace(item, place);
   } catch (err) {
@@ -301,9 +374,17 @@ async function keep(s, button) {
 
 // The position can arrive after the bird is saved, so it is added when it comes.
 async function addPlace(item, position) {
-  const p = await position;
-  const saved = p && (await store.all()).find((c) => c.id === item.id);
-  if (saved && saved.lat === undefined) await store.add({ ...saved, ...p });
+  $("catch-pick").hidden = true;
+  $("catch-place").textContent = "Finder stedet.";
+  const { place: p, problem } = await position;
+  const saved = (await store.all()).find((c) => c.id === item.id);
+  if (p && saved && saved.lat === undefined) await store.add({ ...saved, ...p });
+  if (current.id !== item.id) return; // a newer bird is on the screen
+  $("catch-place").textContent = p ? "Stedet er sat på kortet."
+    : problem === "old" ? "Billedet fortæller ikke, hvor det er taget."
+      : "Telefonen ville ikke fortælle, hvor du er.";
+  $("catch-pick").hidden = Boolean(p);
+  $("catch-pick").onclick = () => pickPlace(item);
 }
 
 const byDate = (catches) => catches.sort((a, b) => a.date.localeCompare(b.date));
@@ -315,8 +396,8 @@ function celebrate(s, catchesBefore, catchesAfter) {
   const won = after.badges.filter((b, i) => b.earned && !before.badges[i].earned);
   $("catch-title").textContent = isNew ? "Fanget!" : "Set igen!";
   $("catch-stamp").replaceChildren(...stampContent(s.sci, current.url, isNew ? "Ny i samlingen" : "Et billede mere til samlingen"));
-  $("catch-points").textContent = `+${after.points - before.points} point`
-    + (after.level === before.level ? "" : `. Du er nu ${after.level}!`);
+  const levelUp = after.level === before.level ? "" : `. Du er nu ${after.level}!`;
+  countUp($("catch-points"), 0, after.points - before.points, (n) => `+${n} point${levelUp}`);
   $("catch-badges").replaceChildren(...won.map((b) => el("li", { className: "earned" },
     el("b", { textContent: b.name }), el("span", { textContent: "Nyt mærke" }))));
   $("feathers").replaceChildren(...Array.from({ length: isNew ? 14 : 5 }, (_, i) => {
