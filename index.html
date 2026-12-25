@@ -15,16 +15,71 @@
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
+<div id="intro" role="img" aria-label="En hånd tager et billede af en rødhals med en telefon. Fra din yndlings-søn.">
+  <svg viewBox="0 0 390 600" aria-hidden="true">
+    <defs>
+      <g id="robin">
+        <path d="M62 128 L8 158 L18 168 L76 146 Z" fill="#5b4c3a"/>
+        <path d="M94 166 V196 M112 166 V196" stroke="#4a3a2c" stroke-width="4" stroke-linecap="round"/>
+        <path d="M52 132 C54 82 88 34 132 34 C162 34 180 56 178 84 C176 134 148 172 104 172 C76 172 56 158 52 132 Z" fill="#f4efe4"/>
+        <path d="M52 132 C54 82 88 34 132 34 C142 34 151 36 158 41 C138 48 128 62 124 82 C119 112 92 138 52 132 Z" fill="#76624a"/>
+        <path d="M158 41 C172 49 179 65 178 84 C176 106 168 124 154 136 C132 130 120 112 124 86 C127 62 138 47 158 41 Z" fill="#d9602a"/>
+        <path d="M58 124 C74 92 100 84 118 92 C116 120 92 144 46 148 Z" fill="#5b4c3a"/>
+        <path d="M177 72 L199 81 L177 88 Z" fill="#3b3128"/>
+        <circle cx="153" cy="67" r="6.5" fill="#1b1612"/><circle cx="155.2" cy="64.8" r="2" fill="#fff"/>
+      </g>
+      <clipPath id="screen"><rect x="12" y="12" width="156" height="318" rx="16"/></clipPath>
+    </defs>
+    <g fill="none" stroke="#6b5a47" stroke-linecap="round">
+      <path d="M-20 262 C90 238 220 262 420 226" stroke-width="13"/>
+      <path d="M262 250 C300 226 318 196 326 164" stroke-width="7"/>
+    </g>
+    <g fill="#c4501b"><circle cx="326" cy="158" r="8"/><circle cx="312" cy="174" r="7"/><circle cx="337" cy="176" r="7"/></g>
+    <use href="#robin" x="38" y="57"/>
+    <g class="phone">
+      <path d="M150 210 C214 196 262 262 270 340 L330 640 H120 L112 330 Z" fill="#e3ab87"/>
+      <path d="M236 470 L340 446 L380 680 H176 Z" fill="#1f4a44"/>
+      <rect width="180" height="342" rx="26" fill="#12201e"/>
+      <g clip-path="url(#screen)">
+        <rect x="12" y="12" width="156" height="318" fill="#cfe0de"/>
+        <g class="viewfinder">
+          <path d="M-120 214 C-20 200 100 214 320 192" fill="none" stroke="#6b5a47" stroke-width="10"/>
+          <use href="#robin" transform="translate(3 58) scale(.78)"/>
+        </g>
+        <rect x="12" y="262" width="156" height="68" fill="#12201e"/>
+        <circle cx="90" cy="296" r="20" fill="none" stroke="#fff" stroke-width="3"/>
+        <circle class="shutter" cx="90" cy="296" r="15" fill="#fff"/>
+        <path class="focus" d="M32 92 V72 H52 M128 72 H148 V92 M148 192 V212 H128 M52 212 H32 V192" fill="none" stroke="#fff" stroke-width="3"/>
+        <rect class="flash" x="12" y="12" width="156" height="318" fill="#fff"/>
+      </g>
+      <g fill="#e3ab87" stroke="#c98d68" stroke-width="2">
+        <rect x="-12" y="150" width="30" height="25" rx="12"/><rect x="-14" y="180" width="32" height="26" rx="13"/>
+        <rect x="-13" y="211" width="31" height="26" rx="13"/><rect x="-9" y="242" width="27" height="23" rx="11"/>
+      </g>
+      <path class="thumb" d="M214 356 C218 312 190 288 152 278 C134 273 112 278 108 292 C105 304 120 309 136 311 C156 316 160 340 168 372 Z" fill="#e3ab87" stroke="#c98d68" stroke-width="2"/>
+    </g>
+  </svg>
+  <p>fra din yndlings-søn</p>
+</div>
 <main>
   <section id="album" class="view">
     <header>
       <h1>Fugle Fanger</h1>
       <p id="count" aria-live="polite"></p>
+      <div id="level">
+        <p><b id="level-name"></b><span id="points"></span></p>
+        <progress id="level-bar" max="1" aria-label="Vej til næste niveau"></progress>
+        <p id="level-next"></p>
+      </div>
     </header>
     <div id="caught" class="sheet"></div>
     <div id="wanted-wrap">
       <h2>Almindelige fugle, du kan finde</h2>
       <div id="wanted" class="sheet"></div>
+    </div>
+    <div id="badges-wrap">
+      <h2>Mærker</h2>
+      <ul id="badges"></ul>
     </div>
     <footer>
       <h2>Sikkerhedskopi</h2>
@@ -32,11 +87,21 @@
       <button id="export" class="quiet">Gem en kopi</button>
       <label class="quiet button">Hent en kopi ind<input id="import" type="file" accept="application/json,.json"></label>
       <p id="backup-status" role="status"></p>
+      <button id="replay" class="quiet">Se hilsenen igen</button>
     </footer>
-    <nav>
-      <label class="primary button">Tag et billede<input id="camera" type="file" accept="image/*" capture="environment"></label>
-      <label class="quiet button">Vælg fra Fotos<input id="library" type="file" accept="image/*"></label>
-    </nav>
+  </section>
+
+  <section id="map" class="view" hidden>
+    <div id="map-top">
+      <h1 id="map-title" tabindex="-1">Dine fund</h1>
+      <select id="map-filter" aria-label="Vis fugl"></select>
+      <p id="map-note" role="status"></p>
+    </div>
+    <div id="map-box"><div id="map-canvas"></div><div id="cross" aria-hidden="true" hidden></div></div>
+    <div id="map-pick" hidden>
+      <button id="pick-save" class="primary">Sæt fuglen her</button>
+      <button id="pick-cancel" class="quiet">Annuller</button>
+    </div>
   </section>
 
   <section id="crop" class="view" hidden>
@@ -65,6 +130,17 @@
     <button class="quiet" data-home>Gem ikke fuglen</button>
   </section>
 
+  <section id="catch" class="view" hidden>
+    <h1 id="catch-title" tabindex="-1">Fanget!</h1>
+    <div class="stage">
+      <div id="feathers" aria-hidden="true"></div>
+      <div id="catch-stamp" class="stamp"></div>
+    </div>
+    <p id="catch-points"></p>
+    <ul id="catch-badges"></ul>
+    <button id="catch-done" class="primary">Se samlingen</button>
+  </section>
+
   <section id="search" class="view" hidden>
     <h1>Find fuglen</h1>
     <input id="query" type="search" placeholder="Skriv fuglens navn" aria-label="Fuglens navn" autocomplete="off">
@@ -75,10 +151,22 @@
   <section id="bird" class="view" hidden>
     <h1 id="bird-name" tabindex="-1"></h1>
     <p id="bird-sci" class="sci"></p>
+    <p id="bird-rarity"></p>
     <div id="sightings"></div>
     <button class="primary" data-home>Til samlingen</button>
   </section>
+  <nav id="nav">
+    <div class="actions">
+      <label class="primary button">Tag et billede<input id="camera" type="file" accept="image/*" capture="environment"></label>
+      <label class="quiet button">Fra Fotos<input id="library" type="file" accept="image/*"></label>
+    </div>
+    <div class="tabs">
+      <button data-tab="album">Samling</button>
+      <button data-tab="map">Kort</button>
+    </div>
+  </nav>
 </main>
+<script type="module" src="intro.js"></script>
 <script type="module" src="app.js"></script>
 </body>
 </html>

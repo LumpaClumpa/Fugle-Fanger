@@ -1,8 +1,8 @@
 // Keeps the app and the model on the phone, so it also works without a signal.
 // Raise APP when app files change, and MODEL when the model or vendor files change.
-const APP = "app-1";
+const APP = "app-2";
 const MODEL = "model-1";
-const APP_FILES = ["./", "index.html", "app.css", "app.js", "cropper.js", "ranking.js", "recognizer.js", "store.js",
+const APP_FILES = ["./", "index.html", "app.css", "app.js", "cropper.js", "game.js", "intro.js", "map.js", "place.js", "ranking.js", "recognizer.js", "store.js",
   "species.json", "manifest.webmanifest", "icons/icon-180.png", "icons/icon-192.png", "icons/icon-512.png"];
 const isModel = (url) => /\/(model|vendor)\//.test(url.pathname);
 
