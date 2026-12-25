@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Fugle Fanger</title>
+<meta name="description" content="Tag et billede af en fugl, få dens navn, og læg den i din samling.">
+<meta name="theme-color" content="#1f4a44">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Fugle Fanger">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<main>
+  <section id="album" class="view">
+    <header>
+      <h1>Fugle Fanger</h1>
+      <p id="count" aria-live="polite"></p>
+    </header>
+    <div id="caught" class="sheet"></div>
+    <div id="wanted-wrap">
+      <h2>Almindelige fugle, du kan finde</h2>
+      <div id="wanted" class="sheet"></div>
+    </div>
+    <footer>
+      <h2>Sikkerhedskopi</h2>
+      <p>Samlingen ligger kun på denne telefon. Gem en kopi en gang imellem.</p>
+      <button id="export" class="quiet">Gem en kopi</button>
+      <label class="quiet button">Hent en kopi ind<input id="import" type="file" accept="application/json,.json"></label>
+      <p id="backup-status" role="status"></p>
+    </footer>
+    <nav>
+      <label class="primary button">Tag et billede<input id="camera" type="file" accept="image/*" capture="environment"></label>
+      <label class="quiet button">Vælg fra Fotos<input id="library" type="file" accept="image/*"></label>
+    </nav>
+  </section>
+
+  <section id="crop" class="view" hidden>
+    <h1>Zoom ind på fuglen</h1>
+    <p>Træk billedet, og brug to fingre til at zoome, så fuglen fylder det meste af rammen.</p>
+    <canvas id="frame" aria-label="Dit billede"></canvas>
+    <label class="zoom">Zoom<input id="zoom" type="range" min="0" max="1" step="0.01" value="0"></label>
+    <button id="identify" class="primary">Hvilken fugl er det?</button>
+    <button class="quiet" data-home>Annuller</button>
+  </section>
+
+  <section id="working" class="view" hidden>
+    <img id="working-photo" class="photo" alt="">
+    <h1>Kigger på fuglen</h1>
+    <p id="working-text" role="status"></p>
+    <progress id="load" max="1" hidden></progress>
+  </section>
+
+  <section id="result" class="view" hidden>
+    <img id="result-photo" class="photo" alt="Dit billede af fuglen">
+    <h1 id="result-title" tabindex="-1"></h1>
+    <p id="result-text"></p>
+    <div id="choices"></div>
+    <button id="other" class="quiet">Det er en anden fugl</button>
+    <button id="recrop" class="quiet">Zoom ind igen</button>
+    <button class="quiet" data-home>Gem ikke fuglen</button>
+  </section>
+
+  <section id="search" class="view" hidden>
+    <h1>Find fuglen</h1>
+    <input id="query" type="search" placeholder="Skriv fuglens navn" aria-label="Fuglens navn" autocomplete="off">
+    <div id="matches"></div>
+    <button id="search-back" class="quiet">Tilbage</button>
+  </section>
+
+  <section id="bird" class="view" hidden>
+    <h1 id="bird-name" tabindex="-1"></h1>
+    <p id="bird-sci" class="sci"></p>
+    <div id="sightings"></div>
+    <button class="primary" data-home>Til samlingen</button>
+  </section>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>
