@@ -79,7 +79,7 @@ nav {
   border-top: 1px solid var(--line);
 }
 .actions { display: grid; grid-template-columns: 1.7fr 1fr; gap: .625rem; }
-.tabs { display: grid; grid-template-columns: 1fr 1fr; }
+.tabs { display: grid; grid-template-columns: repeat(3, 1fr); }
 .tabs button { min-height: 2.75rem; margin: .25rem 0 0; padding: .25rem; background: none; color: var(--soft); border-radius: 0; }
 .tabs [aria-current] { color: var(--ink); box-shadow: inset 0 3px 0 var(--robin); }
 
@@ -87,7 +87,7 @@ nav {
 #map-top, #map-pick { padding: 0 1.125rem; }
 #map:has(#map-pick:not([hidden])) { padding-bottom: calc(.875rem + env(safe-area-inset-bottom)); }
 #map-top p { margin: .5rem 0 .75rem; font-size: .9375rem; }
-#map-filter { width: 100%; min-height: 2.75rem; margin: .625rem 0 0; padding: 0 .75rem; font: inherit; color: var(--ink); background: var(--paper); border: 1.5px solid var(--line); border-radius: .75rem; }
+#map-filter, .picks select { width: 100%; min-height: 2.75rem; margin: .625rem 0 0; padding: 0 .75rem; font: inherit; color: var(--ink); background: var(--paper); border: 1.5px solid var(--line); border-radius: .75rem; }
 #map-box { position: relative; flex: 1; min-height: 0; z-index: 0; }
 #map-canvas { position: absolute; inset: 0; background: #cfdcd9; }
 #cross { position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; margin: -22px; z-index: 1000; pointer-events: none;
@@ -100,8 +100,6 @@ nav {
 .leaflet-control-attribution { font-size: 11px; }
 
 .sheet { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .875rem; }
-#wanted-wrap { margin-top: 2rem; }
-#wanted { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: .75rem; gap: .5rem; }
 #album footer { margin-top: 2.5rem; }
 
 /* A stamp: background-coloured dots along the four edges look like perforation. */
@@ -118,17 +116,29 @@ nav {
 .stamp img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; }
 .stamp b { display: block; margin-top: .5rem; font: 600 1.125rem/1.2 var(--serif); overflow-wrap: anywhere; hyphens: auto; }
 .stamp span { font-size: .875rem; color: var(--soft); }
-.slot {
-  display: grid; place-items: center; min-height: 4.5rem; padding: .5rem; border: 1.5px dashed var(--line);
-  color: var(--soft); font: 1rem/1.2 var(--serif); text-align: center; hyphens: auto; overflow-wrap: anywhere;
+
+#all { padding-bottom: calc(9.5rem + env(safe-area-inset-bottom)); }
+#all-query { margin: 0; }
+.picks select { margin: 0; min-width: 0; }
+.picks { display: grid; grid-template-columns: 1fr 1.5fr; gap: .625rem; margin: .625rem 0 1rem; }
+#all-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .625rem; }
+#all-list > p { grid-column: 1 / -1; }
+.tile {
+  width: 100%; margin: 0; padding: .5rem; border: 1.5px dashed var(--line); border-radius: .5rem; background: none; color: var(--soft);
+  text-align: left; font-weight: 400; content-visibility: auto; contain-intrinsic-size: auto 11.5rem;
+  display: flex; flex-direction: column; align-items: flex-start;
 }
+.tile img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: .25rem; }
+.tile b { margin: .375rem 0 auto; max-width: 100%; font: 600 .9375rem/1.2 var(--serif); hyphens: auto; overflow-wrap: anywhere; }
+.tile .rarity { padding: .05rem .35rem; font-size: .6875rem; line-height: 1.5; white-space: nowrap; }
+.tile.got { border: 1.5px solid var(--paper); background: var(--paper); color: var(--ink); }
 
 #frame { display: block; width: 100%; aspect-ratio: 1; background: var(--ink); touch-action: none; border-radius: .5rem; }
 .zoom { display: flex; align-items: center; gap: 1rem; margin: 1rem 0 .5rem; }
 .zoom input { flex: 1; accent-color: var(--robin); height: 2rem; }
 .photo { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: .5rem; margin-bottom: 1.25rem; }
 progress { width: 100%; accent-color: var(--robin); }
-#query { width: 100%; min-height: 3.25rem; margin: 1rem 0 .5rem; padding: 0 1rem; font: inherit; color: var(--ink); background: var(--paper); border: 1.5px solid var(--line); border-radius: .75rem; }
+#query, #all-query { width: 100%; min-height: 3.25rem; margin: 1rem 0 .5rem; padding: 0 1rem; font: inherit; color: var(--ink); background: var(--paper); border: 1.5px solid var(--line); border-radius: .75rem; }
 .choice { background: var(--paper); color: var(--ink); text-align: left; box-shadow: inset 0 0 0 1.5px var(--line); }
 .choice small { display: block; font: italic .9375rem var(--serif); color: var(--soft); }
 

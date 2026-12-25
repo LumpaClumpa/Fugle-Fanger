@@ -80,10 +80,6 @@
       <button id="place-on" class="quiet">Slå placering til</button>
     </div>
     <div id="caught" class="sheet"></div>
-    <div id="wanted-wrap">
-      <h2>Almindelige fugle, du kan finde</h2>
-      <div id="wanted" class="sheet"></div>
-    </div>
     <div id="badges-wrap">
       <h2>Mærker</h2>
       <ul id="badges"></ul>
@@ -96,6 +92,26 @@
       <p id="backup-status" role="status"></p>
       <button id="replay" class="quiet">Se hilsenen igen</button>
     </footer>
+  </section>
+
+  <section id="all" class="view" hidden>
+    <h1 id="all-title" tabindex="-1">Alle fugle</h1>
+    <p id="all-count" aria-live="polite"></p>
+    <input id="all-query" type="search" placeholder="Søg efter en fugl" aria-label="Søg efter en fugl" autocomplete="off">
+    <div class="picks">
+      <select id="all-show" aria-label="Vis">
+        <option value="all">Alle</option>
+        <option value="caught">Fangede</option>
+        <option value="missing">Mangler</option>
+      </select>
+      <select id="all-sort" aria-label="Sortér">
+        <option value="name">Navn, A til Å</option>
+        <option value="recent">Senest fanget</option>
+        <option value="rare">Mest sjældne</option>
+        <option value="common">Mest almindelige</option>
+      </select>
+    </div>
+    <div id="all-list"></div>
   </section>
 
   <section id="map" class="view" hidden>
@@ -163,7 +179,7 @@
     <p id="bird-sci" class="sci"></p>
     <p id="bird-rarity"></p>
     <div id="sightings"></div>
-    <button class="primary" data-home>Til samlingen</button>
+    <button id="bird-back" class="primary">Tilbage</button>
   </section>
   <nav id="nav">
     <div class="actions">
@@ -172,6 +188,7 @@
     </div>
     <div class="tabs">
       <button data-tab="album">Samling</button>
+      <button data-tab="all">Alle fugle</button>
       <button data-tab="map">Kort</button>
     </div>
   </nav>

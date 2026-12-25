@@ -27,9 +27,14 @@ function el(tag, props = {}, ...children) {
   return node;
 }
 
+const TABS = { album: () => showAlbum(), all: () => showAll(), map: () => showMap() };
+let tab = "album"; // the tab a bird was opened from
+let scrolled = 0;
+
 function show(id) {
+  if (TABS[id]) tab = id;
   for (const v of document.querySelectorAll(".view")) v.hidden = v.id !== id;
-  $("nav").hidden = id !== "album" && id !== "map";
+  $("nav").hidden = !TABS[id];
   for (const t of document.querySelectorAll("[data-tab]")) t.toggleAttribute("aria-current", t.dataset.tab === id);
   scrollTo(0, 0);
   $(id).querySelector("h1[tabindex]")?.focus({ preventScroll: true });
@@ -100,17 +105,15 @@ async function showAlbum() {
   const kinds = groups.size;
   $("count").textContent = kinds === 0
     ? "Din samling er tom. Tag et billede af den første fugl, du ser."
-    : `Du har fanget ${kinds} ${kinds === 1 ? "fugleart" : "fuglearter"}.`;
+    : `Du har fanget ${kinds} af ${species.length} fuglearter.`;
   $("caught").replaceChildren(...[...groups].map(([sci, list], i) => {
     const b = el("button", { className: "stamp" },
       ...stampContent(sci, imageUrl(list[0].image), list.length > 1 ? `Set ${list.length} gange` : showDate(list[0].date)));
     b.style.cssText = `--i:${Math.min(i, 8)};--lean:${[-1.2, 0.9, 0.6, -0.8, 1.1][i % 5]}deg`;
-    b.onclick = () => showBird(sci);
+    b.onclick = () => openBird(sci);
     return b;
   }));
   const missing = COMMON.filter((s) => !groups.has(s.sci));
-  $("wanted-wrap").hidden = missing.length === 0;
-  $("wanted").replaceChildren(...missing.map((s) => el("div", { className: "slot", textContent: s.da })));
   scene.refresh();
   scene.lines = robinLines(kinds, missing);
   show("album");
@@ -180,9 +183,14 @@ function groupBySci(catches) {
   return m;
 }
 
+async function openBird(sci) {
+  scrolled = scrollY;
+  await showBird(sci);
+}
+
 async function showBird(sci) {
   const list = (await store.all()).filter((c) => c.sci === sci).sort((a, b) => b.date.localeCompare(a.date));
-  if (!list.length) return showAlbum();
+  if (!list.length) return TABS[tab]();
   $("bird-name").textContent = nameOf(sci);
   $("bird-sci").textContent = sci;
   const r = rarity(bySci.get(sci));
@@ -205,6 +213,46 @@ async function showBird(sci) {
       el("button", { className: "quiet", textContent: c.lat === undefined ? "Sæt på kortet" : "Flyt på kortet", onclick: () => pickPlace(c) }));
   }));
   show("bird");
+}
+
+// --- All birds -----------------------------------------------------------
+
+const byName = (a, b) => a.da.localeCompare(b.da, "da");
+const SORTS = {
+  name: () => byName,
+  recent: (latest) => (a, b) => (latest.get(b.sci)?.date ?? "").localeCompare(latest.get(a.sci)?.date ?? "") || byName(a, b),
+  rare: () => (a, b) => a.n - b.n || byName(a, b),
+  common: () => (a, b) => b.n - a.n || byName(a, b),
+};
+let latest = new Map(); // species to its newest catch
+
+async function showAll() {
+  latest = new Map(byDate(await store.all()).map((c) => [c.sci, c]));
+  listAll();
+  show("all");
+}
+
+function listAll() {
+  dropImages();
+  const q = $("all-query").value.trim().toLocaleLowerCase("da");
+  const which = $("all-show").value;
+  const list = species
+    .filter((s) => which === "all" || latest.has(s.sci) === (which === "caught"))
+    .filter((s) => s.da.toLocaleLowerCase("da").includes(q) || s.sci.toLowerCase().includes(q))
+    .sort(SORTS[$("all-sort").value](latest));
+  $("all-count").textContent = `${species.filter((s) => latest.has(s.sci)).length} af ${species.length} fanget`;
+  $("all-list").replaceChildren(...(list.length ? list.map(tile) : [el("p", { textContent: "Ingen fugle passer her." })]));
+}
+
+function tile(s) {
+  const c = latest.get(s.sci);
+  const r = rarity(s);
+  const node = el(c ? "button" : "div", { className: `tile${c ? " got" : ""}` },
+    el("img", { src: c ? imageUrl(c.image) : "icons/ukendt.svg", alt: c ? "" : "Mangler", loading: "lazy" }),
+    el("b", { textContent: s.da }),
+    el("span", { className: `rarity ${r.id}`, textContent: r.name }));
+  if (c) node.onclick = () => openBird(s.sci);
+  return node;
 }
 
 // --- Finding the phone ---------------------------------------------------
@@ -252,7 +300,7 @@ async function showMap(sci = "") {
   dropImages();
   show("map");
   await withMap(() => birdMap.showCatches($("map-canvas"), placed.filter((c) => !sci || c.sci === sci)
-    .map((c) => ({ lat: c.lat, lng: c.lng, src: imageUrl(c.image), name: nameOf(c.sci), open: () => showBird(c.sci) }))));
+    .map((c) => ({ lat: c.lat, lng: c.lng, src: imageUrl(c.image), name: nameOf(c.sci), open: () => openBird(c.sci) }))));
 }
 
 async function pickPlace(c) {
@@ -422,7 +470,12 @@ $("camera").onchange = $("library").onchange = (e) => openPhoto(e.target);
 $("identify").onclick = identify;
 $("recrop").onclick = () => show("crop");
 $("other").onclick = () => { $("query").value = ""; search(); show("search"); };
-for (const t of document.querySelectorAll("[data-tab]")) t.onclick = () => (t.dataset.tab === "map" ? showMap() : showAlbum());
+for (const t of document.querySelectorAll("[data-tab]")) t.onclick = TABS[t.dataset.tab];
+$("all-query").oninput = $("all-show").onchange = $("all-sort").onchange = listAll;
+$("bird-back").onclick = async () => {
+  await TABS[tab]();
+  scrollTo(0, scrolled);
+};
 $("map-filter").onchange = (e) => showMap(e.target.value);
 $("catch-done").onclick = () => showAlbum();
 $("query").oninput = search;
