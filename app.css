@@ -1,0 +1,85 @@
+:root {
+  --ground: #dfe8e6;
+  --paper: #fbfcfa;
+  --ink: #16302d;
+  --soft: #4d6662;
+  --spruce: #1f4a44;
+  --robin: #c4501b;
+  --line: #a9bcb8;
+  --serif: ui-serif, "New York", Georgia, serif;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { background: var(--ground); -webkit-text-size-adjust: 100%; }
+body { margin: 0; color: var(--ink); font: 1.0625rem/1.45 -apple-system, system-ui, sans-serif; }
+main { max-width: 34rem; margin: 0 auto; }
+.view { padding: calc(1.25rem + env(safe-area-inset-top)) 1.125rem calc(1.5rem + env(safe-area-inset-bottom)); }
+h1, h2 { font-family: var(--serif); line-height: 1.15; margin: 0; text-wrap: balance; }
+h1 { font-size: 2rem; }
+h2 { font-size: 1.25rem; }
+p { margin: .5rem 0 1rem; color: var(--soft); }
+.sci { font-family: var(--serif); font-style: italic; }
+
+button, .button {
+  display: block; width: 100%; min-height: 3.25rem; padding: .8rem 1rem; margin: .625rem 0 0;
+  border: 0; border-radius: .75rem; font: 600 1.0625rem/1.4 -apple-system, system-ui, sans-serif;
+  text-align: center; cursor: pointer; touch-action: manipulation;
+}
+.primary { background: var(--robin); color: #fff; }
+.quiet { background: transparent; color: var(--spruce); box-shadow: inset 0 0 0 1.5px var(--line); }
+button:active, .button:active { transform: scale(.985); }
+:focus-visible, .button:focus-within { outline: 3px solid var(--spruce); outline-offset: 2px; }
+h1:focus { outline: none; }
+.button input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+
+#album { padding-bottom: calc(10.5rem + env(safe-area-inset-bottom)); }
+#album header { margin-bottom: 1rem; }
+nav {
+  position: fixed; inset: auto 0 0; max-width: 34rem; margin: 0 auto;
+  padding: .25rem 1.125rem calc(.875rem + env(safe-area-inset-bottom)); background: var(--ground);
+  border-top: 1px solid var(--line);
+}
+nav .quiet { min-height: 2.75rem; padding: .5rem; }
+
+.sheet { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .875rem; }
+#wanted-wrap { margin-top: 2rem; }
+#wanted { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: .75rem; gap: .5rem; }
+#album footer { margin-top: 2.5rem; }
+
+/* A stamp: background-coloured dots along the four edges look like perforation. */
+.stamp {
+  position: relative; margin: 0; padding: 13px 13px 10px; width: 100%; background: var(--paper); color: var(--ink);
+  border-radius: 0; text-align: left; font-weight: 400;
+}
+.stamp::before {
+  content: ""; position: absolute; inset: -4px; pointer-events: none;
+  background: radial-gradient(circle, var(--ground) 3.5px, #0000 4px) 0 0 / 12px 12px round;
+  -webkit-mask: linear-gradient(#000 0 0) top / 100% 8px no-repeat, linear-gradient(#000 0 0) bottom / 100% 8px no-repeat, linear-gradient(#000 0 0) left / 8px 100% no-repeat, linear-gradient(#000 0 0) right / 8px 100% no-repeat;
+  mask: linear-gradient(#000 0 0) top / 100% 8px no-repeat, linear-gradient(#000 0 0) bottom / 100% 8px no-repeat, linear-gradient(#000 0 0) left / 8px 100% no-repeat, linear-gradient(#000 0 0) right / 8px 100% no-repeat;
+}
+.stamp img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; }
+.stamp b { display: block; margin-top: .5rem; font: 600 1.125rem/1.2 var(--serif); overflow-wrap: anywhere; hyphens: auto; }
+.stamp span { font-size: .875rem; color: var(--soft); }
+.slot {
+  display: grid; place-items: center; min-height: 4.5rem; padding: .5rem; border: 1.5px dashed var(--line);
+  color: var(--soft); font: 1rem/1.2 var(--serif); text-align: center; hyphens: auto; overflow-wrap: anywhere;
+}
+
+#frame { display: block; width: 100%; aspect-ratio: 1; background: var(--ink); touch-action: none; border-radius: .5rem; }
+.zoom { display: flex; align-items: center; gap: 1rem; margin: 1rem 0 .5rem; }
+.zoom input { flex: 1; accent-color: var(--robin); height: 2rem; }
+.photo { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: .5rem; margin-bottom: 1.25rem; }
+progress { width: 100%; accent-color: var(--robin); }
+#query { width: 100%; min-height: 3.25rem; margin: 1rem 0 .5rem; padding: 0 1rem; font: inherit; color: var(--ink); background: var(--paper); border: 1.5px solid var(--line); border-radius: .75rem; }
+.choice { background: var(--paper); color: var(--ink); text-align: left; box-shadow: inset 0 0 0 1.5px var(--line); }
+.choice small { display: block; font: italic .9375rem var(--serif); color: var(--soft); }
+
+.sighting { margin: 0 0 1.25rem; }
+.sighting .photo { margin-bottom: .5rem; }
+.sighting div { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.sighting button { width: auto; min-height: 2.75rem; padding: .5rem 1rem; margin: 0; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .new { animation: press .5s cubic-bezier(.2, .9, .3, 1) both; }
+  @keyframes press { from { transform: scale(1.25) rotate(-4deg); opacity: 0; } }
+}
