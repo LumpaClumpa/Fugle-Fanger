@@ -1,5 +1,8 @@
 import { Cropper } from "./cropper.js";
+import { progress, rarity } from "./game.js";
+import * as birdMap from "./map.js";
 import { rank, SURE, UNSURE } from "./ranking.js";
+import { fromPhoto, here } from "./place.js";
 import * as store from "./store.js";
 
 const $ = (id) => document.getElementById(id);
@@ -11,6 +14,7 @@ const showDate = (iso) => new Date(iso).toLocaleDateString("da-DK", { day: "nume
 
 const cropper = new Cropper($("frame"), $("zoom"));
 let current; // { image: ArrayBuffer, url } for the photo being identified
+let place; // promise of where that photo was taken
 let urls = [];
 
 function el(tag, props = {}, ...children) {
@@ -21,8 +25,15 @@ function el(tag, props = {}, ...children) {
 
 function show(id) {
   for (const v of document.querySelectorAll(".view")) v.hidden = v.id !== id;
+  $("nav").hidden = id !== "album" && id !== "map";
+  for (const t of document.querySelectorAll("[data-tab]")) t.toggleAttribute("aria-current", t.dataset.tab === id);
   scrollTo(0, 0);
   $(id).querySelector("h1[tabindex]")?.focus({ preventScroll: true });
+}
+
+function dropImages() {
+  for (const u of urls) URL.revokeObjectURL(u);
+  urls = [];
 }
 
 function imageUrl(bytes) {
@@ -72,20 +83,18 @@ function recognise(canvas) {
 
 // --- Album ---------------------------------------------------------------
 
-async function showAlbum(newest) {
+async function showAlbum() {
   const catches = (await store.all()).sort((a, b) => b.date.localeCompare(a.date));
-  for (const u of urls) URL.revokeObjectURL(u);
-  urls = [];
+  showProgress(progress([...catches].reverse(), bySci), catches.length > 0);
+  dropImages();
   const groups = groupBySci(catches);
   const kinds = groups.size;
   $("count").textContent = kinds === 0
     ? "Din samling er tom. Tag et billede af den første fugl, du ser."
     : `Du har fanget ${kinds} ${kinds === 1 ? "fugleart" : "fuglearter"}.`;
   $("caught").replaceChildren(...[...groups].map(([sci, list]) => {
-    const b = el("button", { className: "stamp" + (sci === newest ? " new" : "") },
-      el("img", { src: imageUrl(list[0].image), alt: "" }),
-      el("b", { textContent: nameOf(sci) }),
-      el("span", { textContent: list.length > 1 ? `Set ${list.length} gange` : showDate(list[0].date) }));
+    const b = el("button", { className: "stamp" },
+      ...stampContent(sci, imageUrl(list[0].image), list.length > 1 ? `Set ${list.length} gange` : showDate(list[0].date)));
     b.onclick = () => showBird(sci);
     return b;
   }));
@@ -93,6 +102,30 @@ async function showAlbum(newest) {
   $("wanted-wrap").hidden = missing.length === 0;
   $("wanted").replaceChildren(...missing.map((s) => el("div", { className: "slot", textContent: s.da })));
   show("album");
+}
+
+function stampContent(sci, src, note) {
+  const r = rarity(bySci.get(sci));
+  return [
+    el("img", { src, alt: "" }),
+    el("b", { textContent: nameOf(sci) }),
+    el("span", { textContent: note }),
+    el("span", { className: `rarity ${r.id}`, textContent: r.name }),
+  ];
+}
+
+function badgeItem(b) {
+  return el("li", { className: b.earned ? "earned" : "" },
+    el("b", { textContent: b.name }), el("span", { textContent: b.earned ? "Klaret" : b.how }));
+}
+
+function showProgress(p, started) {
+  $("level").hidden = !started;
+  $("level-name").textContent = p.level;
+  $("points").textContent = `${p.points} point`;
+  $("level-bar").value = p.next ? p.next.part : 1;
+  $("level-next").textContent = p.next ? `${p.next.missing} point til ${p.next.name}` : "Du er nået helt til tops.";
+  $("badges").replaceChildren(...[...p.badges].sort((a, b) => b.earned - a.earned).map(badgeItem));
 }
 
 function groupBySci(catches) {
@@ -106,6 +139,8 @@ async function showBird(sci) {
   if (!list.length) return showAlbum();
   $("bird-name").textContent = nameOf(sci);
   $("bird-sci").textContent = sci;
+  const r = rarity(bySci.get(sci));
+  $("bird-rarity").replaceChildren(el("span", { className: `rarity ${r.id}`, textContent: r.name }));
   $("sightings").replaceChildren(...list.map((c) => {
     const del = el("button", { className: "quiet", textContent: "Slet" });
     // The first tap asks, the second deletes.
@@ -120,9 +155,59 @@ async function showBird(sci) {
     };
     return el("div", { className: "sighting" },
       el("img", { className: "photo", src: imageUrl(c.image), alt: `${nameOf(sci)}, ${showDate(c.date)}` }),
-      el("div", {}, el("span", { textContent: showDate(c.date) }), del));
+      el("div", {}, el("span", { textContent: showDate(c.date) }), del),
+      el("button", { className: "quiet", textContent: c.lat === undefined ? "Sæt på kortet" : "Flyt på kortet", onclick: () => pickPlace(c) }));
   }));
   show("bird");
+}
+
+// --- Map -----------------------------------------------------------------
+
+async function showMap(sci = "") {
+  const catches = (await store.all()).sort((a, b) => b.date.localeCompare(a.date));
+  const placed = catches.filter((c) => c.lat !== undefined);
+  const kinds = [...new Set(placed.map((c) => c.sci))].sort((a, b) => nameOf(a).localeCompare(nameOf(b), "da"));
+  if (!kinds.includes(sci)) sci = "";
+  $("map-title").textContent = "Dine fund";
+  $("map-filter").hidden = kinds.length < 2;
+  $("map-filter").replaceChildren(el("option", { value: "", textContent: "Alle fugle" }),
+    ...kinds.map((k) => el("option", { value: k, textContent: nameOf(k) })));
+  $("map-filter").value = sci;
+  const without = catches.length - placed.length;
+  $("map-note").textContent = !catches.length ? "Her kommer de fugle, du fanger."
+    : without ? `${without} ${without === 1 ? "billede" : "billeder"} har ikke noget sted endnu. Tryk på fuglen i samlingen for at sætte den på kortet.` : "";
+  $("cross").hidden = $("map-pick").hidden = true;
+  dropImages();
+  show("map");
+  await withMap(() => birdMap.showCatches($("map-canvas"), placed.filter((c) => !sci || c.sci === sci)
+    .map((c) => ({ lat: c.lat, lng: c.lng, src: imageUrl(c.image), name: nameOf(c.sci), open: () => showBird(c.sci) }))));
+}
+
+async function pickPlace(c) {
+  $("map-title").textContent = `Hvor så du ${nameOf(c.sci)}?`;
+  $("map-note").textContent = "Flyt kortet, så krydset står på stedet.";
+  $("map-filter").hidden = true;
+  $("cross").hidden = $("map-pick").hidden = false;
+  show("map");
+  $("nav").hidden = true;
+  $("pick-cancel").onclick = () => showBird(c.sci);
+  $("pick-save").onclick = async () => {
+    await store.add({ ...c, ...birdMap.picked() });
+    showMap(c.sci);
+  };
+  await withMap(() => birdMap.startPicking($("map-canvas"), c.lat === undefined ? undefined : c));
+}
+
+async function withMap(work) {
+  try {
+    await work();
+  } catch (err) {
+    console.error(err);
+    $("map-note").textContent = "Kortet kunne ikke åbnes. Tjek, at der er internet, og prøv igen.";
+    $("pick-save").disabled = true;
+    return;
+  }
+  $("pick-save").disabled = false;
 }
 
 // --- Photo to bird -------------------------------------------------------
@@ -131,6 +216,8 @@ async function openPhoto(input) {
   const file = input.files[0];
   input.value = "";
   if (!file) return;
+  // A new photo is taken here. An older one may carry its own position.
+  place = input.id === "camera" ? here() : fromPhoto(file);
   const url = URL.createObjectURL(file);
   try {
     const img = new Image();
@@ -142,6 +229,7 @@ async function openPhoto(input) {
     show("crop");
     cropper.open(photo);
   } catch {
+    await showAlbum();
     $("count").textContent = "Billedet kunne ikke åbnes. Prøv et andet billede.";
     scrollTo(0, 0);
   } finally {
@@ -197,8 +285,11 @@ function showResult(ranked) {
 async function keep(s, button) {
   button.disabled = true;
   try {
-    await store.add({ id: crypto.randomUUID(), sci: s.sci, date: new Date().toISOString(), image: current.image });
-    showAlbum(s.sci);
+    const before = byDate(await store.all());
+    const item = { id: crypto.randomUUID(), sci: s.sci, date: new Date().toISOString(), image: current.image };
+    await store.add(item);
+    celebrate(s, before, [...before, item]);
+    addPlace(item, place);
   } catch (err) {
     console.error(err);
     button.disabled = false;
@@ -206,6 +297,34 @@ async function keep(s, button) {
     $("result-text").textContent = "Der er måske ikke plads på telefonen. Prøv igen.";
     show("result");
   }
+}
+
+// The position can arrive after the bird is saved, so it is added when it comes.
+async function addPlace(item, position) {
+  const p = await position;
+  const saved = p && (await store.all()).find((c) => c.id === item.id);
+  if (saved && saved.lat === undefined) await store.add({ ...saved, ...p });
+}
+
+const byDate = (catches) => catches.sort((a, b) => a.date.localeCompare(b.date));
+
+function celebrate(s, catchesBefore, catchesAfter) {
+  const before = progress(catchesBefore, bySci);
+  const after = progress(catchesAfter, bySci);
+  const isNew = !catchesBefore.some((c) => c.sci === s.sci);
+  const won = after.badges.filter((b, i) => b.earned && !before.badges[i].earned);
+  $("catch-title").textContent = isNew ? "Fanget!" : "Set igen!";
+  $("catch-stamp").replaceChildren(...stampContent(s.sci, current.url, isNew ? "Ny i samlingen" : "Et billede mere til samlingen"));
+  $("catch-points").textContent = `+${after.points - before.points} point`
+    + (after.level === before.level ? "" : `. Du er nu ${after.level}!`);
+  $("catch-badges").replaceChildren(...won.map((b) => el("li", { className: "earned" },
+    el("b", { textContent: b.name }), el("span", { textContent: "Nyt mærke" }))));
+  $("feathers").replaceChildren(...Array.from({ length: isNew ? 14 : 5 }, (_, i) => {
+    const f = el("i");
+    f.style.cssText = `--x:${Math.round(Math.random() * 100)}%;--d:${(i % 7) * 0.12}s;--t:${Math.round(Math.random() * 360)}deg`;
+    return f;
+  }));
+  show("catch");
 }
 
 function search() {
@@ -222,6 +341,9 @@ $("camera").onchange = $("library").onchange = (e) => openPhoto(e.target);
 $("identify").onclick = identify;
 $("recrop").onclick = () => show("crop");
 $("other").onclick = () => { $("query").value = ""; search(); show("search"); };
+for (const t of document.querySelectorAll("[data-tab]")) t.onclick = () => (t.dataset.tab === "map" ? showMap() : showAlbum());
+$("map-filter").onchange = (e) => showMap(e.target.value);
+$("catch-done").onclick = () => showAlbum();
 $("query").oninput = search;
 $("search-back").onclick = () => show("result");
 for (const b of document.querySelectorAll("[data-home]")) b.onclick = () => showAlbum();

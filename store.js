@@ -1,5 +1,7 @@
 // The collection, kept in IndexedDB on the phone.
-// A catch is { id, sci, date, image } where image is the bytes of a JPEG.
+// A catch is { id, sci, date, image, lat?, lng? } where image is the bytes of a JPEG.
+import { valid } from "./place.js";
+
 const open = new Promise((resolve, reject) => {
   const req = indexedDB.open("fugle-fanger", 1);
   req.onupgradeneeded = () => req.result.createObjectStore("catches", { keyPath: "id" });
@@ -45,7 +47,8 @@ export async function importFile(file) {
     const [head, body] = String(c.image).split(",");
     if (typeof c.id !== "string" || typeof c.sci !== "string" || Number.isNaN(Date.parse(c.date)) || head !== "data:image/jpeg;base64")
       throw new Error("Damaged backup");
-    return { id: c.id, sci: c.sci, date: c.date, image: Uint8Array.from(atob(body), (x) => x.charCodeAt(0)).buffer };
+    const place = valid(c) ? { lat: c.lat, lng: c.lng } : {};
+    return { ...place, id: c.id, sci: c.sci, date: c.date, image: Uint8Array.from(atob(body), (x) => x.charCodeAt(0)).buffer };
   });
   await run("readwrite", (s) => { for (const i of items) s.put(i); });
   return items.length;
