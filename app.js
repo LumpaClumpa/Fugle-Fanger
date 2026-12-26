@@ -36,6 +36,7 @@ function show(id) {
   for (const v of document.querySelectorAll(".view")) v.hidden = v.id !== id;
   $("nav").hidden = !TABS[id];
   for (const t of document.querySelectorAll("[data-tab]")) t.toggleAttribute("aria-current", t.dataset.tab === id);
+  document.body.dataset.view = id;
   scrollTo(0, 0);
   $(id).querySelector("h1[tabindex]")?.focus({ preventScroll: true });
 }
@@ -76,7 +77,7 @@ async function startWorker() {
     } else if (data.type === "ready") {
       modelReady = true;
     } else if (waiting && data.id === waiting.id) {
-      if (data.type === "scores") { modelReady = true; waiting.resolve(data.logits); }
+      if (data.type === "scores") { modelReady = true; waiting.resolve(data); }
       else waiting.reject(new Error(data.message));
       waiting = undefined;
     }
@@ -86,12 +87,13 @@ async function startWorker() {
   return worker;
 }
 
-async function recognise(canvas) {
-  const { data } = canvas.getContext("2d").getImageData(0, 0, 384, 384);
+// Gives { logits, person }: the scores for each bird, and whether the photo shows a person.
+async function recognise() {
+  const [pixels, view] = [384, 416].map((size) => cropper.cut(size).getContext("2d").getImageData(0, 0, size, size).data);
   const worker = await starting;
   return new Promise((resolve, reject) => {
     waiting = { id: ++runId, resolve, reject };
-    worker.postMessage({ type: "identify", id: runId, pixels: data }, [data.buffer]);
+    worker.postMessage({ type: "identify", id: runId, pixels, view }, [pixels.buffer, view.buffer]);
   });
 }
 
@@ -109,7 +111,7 @@ async function showAlbum() {
   $("caught").replaceChildren(...[...groups].map(([sci, list], i) => {
     const b = el("button", { className: "stamp" },
       ...stampContent(sci, imageUrl(list[0].image), list.length > 1 ? `Set ${list.length} gange` : showDate(list[0].date)));
-    b.style.cssText = `--i:${Math.min(i, 8)};--lean:${[-1.2, 0.9, 0.6, -0.8, 1.1][i % 5]}deg`;
+    b.style.setProperty("--i", Math.min(i, 8));
     b.onclick = () => openBird(sci);
     return b;
   }));
@@ -364,15 +366,18 @@ async function identify() {
   $("working-photo").src = $("result-photo").src = current.url;
   $("working-text").textContent = modelReady
     ? "Det tager et øjeblik."
-    : "Første gang hentes fuglekenderen (ca. 50 MB). Det kan tage lidt tid.";
+    : "Første gang hentes fuglekenderen (ca. 55 MB). Det kan tage lidt tid.";
   show("working");
   try {
-    showResult(rank(await recognise(cropper.cut(384)), species));
+    const { logits, person } = await recognise();
+    const ranked = rank(logits, species);
+    if (person) showPerson(ranked); else showResult(ranked);
   } catch (err) {
     console.error(err);
     $("result-title").textContent = "Det gik ikke";
     $("result-text").textContent = "Fuglekenderen kunne ikke starte. Tjek, at der er internet, og prøv igen. Du kan også selv vælge fuglen.";
     $("choices").replaceChildren();
+    offer(false);
     show("result");
   }
 }
@@ -385,7 +390,23 @@ function choice(s, primary) {
   return b;
 }
 
+// On a photo of a person, no bird can be picked before the user says there is one.
+function offer(person) {
+  $("is-bird").hidden = !person;
+  $("other").hidden = person;
+}
+
+function showPerson(ranked) {
+  $("result-title").textContent = "Det er ikke en fugl";
+  $("result-text").textContent = "Det ligner et menneske, og dem samler vi ikke på.";
+  $("choices").replaceChildren();
+  offer(true);
+  $("is-bird").onclick = () => showResult(ranked);
+  show("result");
+}
+
 function showResult(ranked) {
+  offer(false);
   const [best] = ranked;
   if (best.score >= SURE) {
     $("result-title").textContent = best.species.da;
@@ -467,6 +488,9 @@ function search() {
     ? hits.slice(0, 12).map((s) => choice(s, false))
     : [el("p", { textContent: "Ingen fugl med det navn. Prøv en del af navnet." })]));
 }
+
+// The top lilies lean out of the way while the user reads further down.
+addEventListener("scroll", () => $("lilies").classList.toggle("aside", scrollY > 60), { passive: true });
 
 // --- Buttons -------------------------------------------------------------
 
