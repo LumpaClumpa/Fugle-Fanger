@@ -22,8 +22,9 @@ h1 { font-size: 2.25rem; text-align: center; }
 h2 { font-size: 1.625rem; }
 p { margin: .5rem 0 1rem; color: var(--soft); }
 .sci { font-style: italic; }
-/* These screens start below the two top lilies. */
+/* These screens start below the two top flowers. */
 #crop, #search, #bird, #catch { padding-top: calc(3.5rem + env(safe-area-inset-top)); }
+#crop { padding-top: calc(5.25rem + env(safe-area-inset-top)); }
 #crop > p, #result > p, #bird > p, #all-count { text-align: center; text-wrap: balance; }
 
 button, .button {
@@ -38,27 +39,27 @@ button:active, .button:active { transform: scale(.985); }
 h1:focus { outline: none; }
 .button input { position: absolute; width: 1px; height: 1px; opacity: 0; }
 
-/* The lilies around the edge of the screen. They lie on top of everything but the bar at the bottom,
+/* The flowers around the edge of the screen. They lie on top of everything but the bar at the bottom,
    and never take a tap. --x and --y are where the middle of the flower sits, --w is the picture's width. */
-#lilies { position: fixed; inset: 0; z-index: 11; overflow: hidden; pointer-events: none; }
-#lilies img {
+#flowers { position: fixed; inset: 0; z-index: 11; overflow: hidden; pointer-events: none; }
+#flowers img {
   position: absolute; width: var(--w); height: auto; left: var(--x); top: var(--y); margin: calc(var(--w) * -.5) 0 0 calc(var(--w) * -.5);
   transform-origin: 50% 36.4%; rotate: var(--r); transition: translate .7s cubic-bezier(.3, .8, .3, 1), opacity .5s;
 }
-#lilies .tl { --x: 12px; --y: calc(26px + env(safe-area-inset-top)); --w: 216px; --r: 128deg; }
-#lilies .tr { --x: calc(100% - 8px); --y: calc(34px + env(safe-area-inset-top)); --w: 224px; --r: -122deg; }
-#lilies .ml { --x: -18px; --y: 47%; --w: 144px; --r: 38deg; }
-#lilies .mr { --x: calc(100% + 18px); --y: 61%; --w: 144px; --r: -36deg; }
-#lilies .bl { --x: 4px; --y: calc(100% - 92px - env(safe-area-inset-bottom)); --w: 196px; --r: 14deg; }
-#lilies .br { --x: calc(100% - 2px); --y: calc(100% - 88px - env(safe-area-inset-bottom)); --w: 204px; --r: -12deg; }
-#lilies.aside .tl { translate: -34px -26px; }
-#lilies.aside .tr { translate: 34px -30px; }
-/* Without the bar, the bottom lilies make room for the buttons. */
-body:has(#nav[hidden]) #lilies .bl { translate: -22px 70px; }
-body:has(#nav[hidden]) #lilies .br { translate: 22px 70px; }
-body[data-view="map"] #lilies :is(.ml, .mr) { opacity: 0; }
+#flowers .tl { --x: 10px; --y: calc(24px + env(safe-area-inset-top)); --w: 212px; --r: 128deg; }
+#flowers .tr { --x: calc(100% - 14px); --y: calc(34px + env(safe-area-inset-top)); --w: 216px; --r: -122deg; }
+#flowers .ml { --x: -18px; --y: 47%; --w: 140px; --r: 38deg; }
+#flowers .mr { --x: calc(100% + 20px); --y: 61%; --w: 160px; --r: -50deg; }
+#flowers .bl { --x: 6px; --y: calc(100% - 98px - env(safe-area-inset-bottom)); --w: 212px; --r: 10deg; }
+#flowers .br { --x: calc(100% - 12px); --y: calc(100% - 92px - env(safe-area-inset-bottom)); --w: 212px; --r: -12deg; }
+#flowers.aside .tl { translate: -42px -40px; }
+#flowers.aside .tr { translate: 34px -34px; }
+/* Without the bar, the bottom flowers make room for the buttons. */
+body:has(#nav[hidden]) #flowers .bl { translate: -30px 84px; }
+body:has(#nav[hidden]) #flowers .br { translate: 24px 84px; }
+body[data-view="map"] #flowers :is(.ml, .mr) { opacity: 0; }
 
-/* What is read fades out before it reaches the bottom lilies. */
+/* What is read fades out before it reaches the bottom flowers. */
 body:has(#nav:not([hidden])):not([data-view="map"])::after {
   content: ""; position: fixed; inset: auto 0 calc(4rem + env(safe-area-inset-bottom)); height: 7rem; z-index: 3; pointer-events: none;
   background: linear-gradient(#0b091100, #0b0911d9 65%, var(--ground));
@@ -136,7 +137,7 @@ nav .shutter-button { color: var(--ink); }
 .leaflet-container .leaflet-bar { border: 1px solid var(--line); border-radius: .75rem; overflow: hidden; }
 .leaflet-container .leaflet-control-attribution.leaflet-control { font-size: 11px; background: #0b0911cc; color: var(--soft); }
 .leaflet-container .leaflet-control-attribution.leaflet-control a { color: var(--blue); }
-/* The lilies stand in the corners, so the map's own controls sit clear of them. */
+/* The flowers stand in the corners, so the map's own controls sit clear of them. */
 #map-canvas .leaflet-top.leaflet-left { left: auto; right: 10px; top: 50px; }
 #map-canvas .leaflet-bottom.leaflet-right { right: 50%; bottom: 2.5rem; transform: translateX(50%); }
 
@@ -276,9 +277,9 @@ body:has(#intro:not([hidden], .leaving)) nav { opacity: 0; pointer-events: none;
     100% { opacity: 0; transform: translate(24px, 30rem) rotate(calc(var(--t) + 260deg)); }
   }
 
-  /* The lilies open when the app does, and then sway a little. */
-  #lilies img { animation: bloom 1.6s var(--d, 0s) cubic-bezier(.2, .9, .3, 1) backwards, sway 7s var(--d, 0s) ease-in-out infinite alternate; }
-  #lilies .tr { --d: .15s; } #lilies .ml { --d: .5s; } #lilies .mr { --d: .65s; } #lilies .bl { --d: .3s; } #lilies .br { --d: .45s; }
+  /* The flowers open when the app does, and then sway a little. */
+  #flowers img { animation: bloom 1.6s var(--d, 0s) cubic-bezier(.2, .9, .3, 1) backwards, sway 7s var(--d, 0s) ease-in-out infinite alternate; }
+  #flowers .tr { --d: .15s; } #flowers .ml { --d: .5s; } #flowers .mr { --d: .65s; } #flowers .bl { --d: .3s; } #flowers .br { --d: .45s; }
   @keyframes bloom { from { opacity: 0; scale: .3; } }
   @keyframes sway { from { transform: rotate(-2.5deg); } to { transform: rotate(2.5deg); } }
   .bloom { animation: bloom 1.1s .45s cubic-bezier(.2, .9, .3, 1.1) backwards; }

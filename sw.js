@@ -1,10 +1,10 @@
 // Keeps the app and the model on the phone, so it also works without a signal.
 // Raise APP when app files change, and MODEL when the model or vendor files change.
-const APP = "app-6";
+const APP = "app-7";
 const MODEL = "model-1";
 const APP_FILES = ["./", "index.html", "app.css", "app.js", "cropper.js", "game.js", "intro.js", "map.js", "place.js", "ranking.js", "recognizer.js", "scene.js", "store.js",
   "species.json", "manifest.webmanifest", "icons/icon-180.png", "icons/icon-192.png", "icons/icon-512.png", "icons/ukendt.svg", "fonts/italiana.woff2",
-  "flowers/red-1.webp", "flowers/red-2.webp", "flowers/red-3.webp", "flowers/blue-1.webp", "flowers/blue-2.webp", "flowers/blue-3.webp"];
+  "flowers/daylily-1.webp", "flowers/daylily-2.webp", "flowers/daylily-3.webp", "flowers/forgetmenot-1.webp", "flowers/forgetmenot-2.webp", "flowers/forgetmenot-3.webp"];
 const isModel = (url) => /\/(model|vendor)\//.test(url.pathname);
 
 self.addEventListener("install", (e) => {
