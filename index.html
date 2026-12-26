@@ -5,32 +5,39 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Fugle Fanger</title>
 <meta name="description" content="Tag et billede af en fugl, få dens navn, og læg den i din samling.">
-<meta name="theme-color" content="#1f4a44">
+<meta name="theme-color" content="#0b0911">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Fugle Fanger">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" href="icons/icon-192.png">
+<link rel="preload" href="fonts/italiana.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
+<div id="lilies" aria-hidden="true">
+  <img class="tl" src="flowers/red-1.webp" alt=""><img class="tr" src="flowers/blue-1.webp" alt="">
+  <img class="ml" src="flowers/blue-3.webp" alt=""><img class="mr" src="flowers/red-3.webp" alt="">
+  <img class="bl" src="flowers/red-2.webp" alt=""><img class="br" src="flowers/blue-2.webp" alt="">
+</div>
 <div id="intro" role="img" aria-label="En hånd tager et billede af en rødhals med en telefon. Fra din yndlings-søn.">
   <svg viewBox="0 0 390 600" aria-hidden="true">
     <defs>
       <g id="robin">
-        <path d="M62 128 L8 158 L18 168 L76 146 Z" fill="#5b4c3a"/>
-        <path d="M94 166 V196 M112 166 V196" stroke="#4a3a2c" stroke-width="4" stroke-linecap="round"/>
+        <path d="M62 128 L8 158 L18 168 L76 146 Z" fill="#7a6450"/>
+        <path d="M94 166 V196 M112 166 V196" stroke="#a5764f" stroke-width="4" stroke-linecap="round"/>
         <path d="M52 132 C54 82 88 34 132 34 C162 34 180 56 178 84 C176 134 148 172 104 172 C76 172 56 158 52 132 Z" fill="#f4efe4"/>
-        <path d="M52 132 C54 82 88 34 132 34 C142 34 151 36 158 41 C138 48 128 62 124 82 C119 112 92 138 52 132 Z" fill="#76624a"/>
+        <path d="M52 132 C54 82 88 34 132 34 C142 34 151 36 158 41 C138 48 128 62 124 82 C119 112 92 138 52 132 Z" fill="#94795a"/>
         <path d="M158 41 C172 49 179 65 178 84 C176 106 168 124 154 136 C132 130 120 112 124 86 C127 62 138 47 158 41 Z" fill="#d9602a"/>
-        <path d="M58 124 C74 92 100 84 118 92 C116 120 92 144 46 148 Z" fill="#5b4c3a"/>
-        <path d="M177 72 L199 81 L177 88 Z" fill="#3b3128"/>
+        <path d="M58 124 C74 92 100 84 118 92 C116 120 92 144 46 148 Z" fill="#7a6450"/>
+        <path d="M177 72 L199 81 L177 88 Z" fill="#7d6a50"/>
         <circle cx="153" cy="67" r="6.5" fill="#1b1612"/><circle cx="155.2" cy="64.8" r="2" fill="#fff"/>
       </g>
       <clipPath id="screen"><rect x="12" y="12" width="156" height="318" rx="16"/></clipPath>
     </defs>
-    <g fill="none" stroke="#6b5a47" stroke-linecap="round">
+    <g fill="none" stroke="#7d6753" stroke-linecap="round">
       <path d="M-20 262 C90 238 220 262 420 226" stroke-width="13"/>
       <path d="M262 250 C300 226 318 196 326 164" stroke-width="7"/>
     </g>
@@ -38,15 +45,15 @@
     <use href="#robin" x="38" y="57"/>
     <g class="phone">
       <path d="M150 210 C214 196 262 262 270 340 L330 640 H120 L112 330 Z" fill="#e3ab87"/>
-      <path d="M236 470 L340 446 L380 680 H176 Z" fill="#1f4a44"/>
-      <rect width="180" height="342" rx="26" fill="#12201e"/>
+      <path d="M236 470 L340 446 L380 680 H176 Z" fill="#8f1730"/>
+      <rect width="180" height="342" rx="26" fill="#1b1626" stroke="#5a4f6c" stroke-width="2"/>
       <g clip-path="url(#screen)">
-        <rect x="12" y="12" width="156" height="318" fill="#cfe0de"/>
+        <rect x="12" y="12" width="156" height="318" fill="#1f3b5c"/>
         <g class="viewfinder">
-          <path d="M-120 214 C-20 200 100 214 320 192" fill="none" stroke="#6b5a47" stroke-width="10"/>
+          <path d="M-120 214 C-20 200 100 214 320 192" fill="none" stroke="#7d6753" stroke-width="10"/>
           <use href="#robin" transform="translate(3 58) scale(.78)"/>
         </g>
-        <rect x="12" y="262" width="156" height="68" fill="#12201e"/>
+        <rect x="12" y="262" width="156" height="68" fill="#1b1626"/>
         <circle cx="90" cy="296" r="20" fill="none" stroke="#fff" stroke-width="3"/>
         <circle class="shutter" cx="90" cy="296" r="15" fill="#fff"/>
         <path class="focus" d="M32 92 V72 H52 M128 72 H148 V92 M148 192 V212 H128 M52 212 H32 V192" fill="none" stroke="#fff" stroke-width="3"/>
@@ -149,6 +156,7 @@
     <h1 id="result-title" tabindex="-1"></h1>
     <p id="result-text"></p>
     <div id="choices"></div>
+    <button id="is-bird" class="quiet">Jo, der er en fugl</button>
     <button id="other" class="quiet">Det er en anden fugl</button>
     <button id="recrop" class="quiet">Zoom ind igen</button>
     <button class="quiet" data-home>Gem ikke fuglen</button>
@@ -157,6 +165,7 @@
   <section id="catch" class="view" hidden>
     <h1 id="catch-title" tabindex="-1">Fanget!</h1>
     <div class="stage">
+      <img class="bloom" src="flowers/red-2.webp" alt=""><img class="bloom blue" src="flowers/blue-2.webp" alt="">
       <div id="feathers" aria-hidden="true"></div>
       <div id="catch-stamp" class="stamp"></div>
     </div>
@@ -183,15 +192,11 @@
     <button id="bird-back" class="primary">Tilbage</button>
   </section>
   <nav id="nav">
-    <div class="actions">
-      <label class="primary button">Tag et billede<input id="camera" type="file" accept="image/*" capture="environment"></label>
-      <label class="quiet button">Fra Fotos<input id="library" type="file" accept="image/*"></label>
-    </div>
-    <div class="tabs">
-      <button data-tab="album">Samling</button>
-      <button data-tab="all">Alle fugle</button>
-      <button data-tab="map">Kort</button>
-    </div>
+    <button data-tab="album"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="9" rx="2"/><rect x="13.5" y="3.5" width="7" height="5" rx="2"/><rect x="3.5" y="15.5" width="7" height="5" rx="2"/><rect x="13.5" y="11.5" width="7" height="9" rx="2"/></svg>Samling</button>
+    <button data-tab="all"><svg viewBox="0 0 24 24"><path d="M3 17.5 8 13c0-5 3-8 7-8 3 0 4.600 1.800 4.900 4L22 10l-2.200 1c-.3 5-3.800 8-8.300 8-2 0-3.500-.8-4.200-2.200Z"/><path d="M15.800 8.800h.01"/></svg>Alle fugle</button>
+    <label class="shutter-button button"><i></i>Tag billede<input id="camera" type="file" accept="image/*" capture="environment"></label>
+    <button data-tab="map"><svg viewBox="0 0 24 24"><path d="M12 21c4.500-4.700 6.700-8.200 6.700-11.200a6.700 6.700 0 0 0-13.400 0C5.300 12.800 7.500 16.300 12 21Z"/><circle cx="12" cy="9.800" r="2.400"/></svg>Kort</button>
+    <label class="button"><svg viewBox="0 0 24 24"><rect x="3.500" y="4.500" width="17" height="15" rx="3"/><circle cx="8.700" cy="9.500" r="1.500"/><path d="m4 17 4.800-4 3.200 2.600L16 11l4.400 4.500"/></svg>Fra Fotos<input id="library" type="file" accept="image/*"></label>
   </nav>
 </main>
 <script type="module" src="intro.js"></script>
