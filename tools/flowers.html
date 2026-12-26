@@ -1,0 +1,229 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Flowers</title>
+<!-- Draws the flowers in flowers/. Open it, and save each canvas as WebP at quality .86. -->
+<style>body { background: #0c0a13; } canvas { width: 300px; }</style>
+<script type="module">
+// Each picture is a small 3D model, painted from back to front.
+const FLOWERS = [
+  { name: "daylily-1", kind: "daylily", seed: 11, bend: 0.5, blooms: [[0.15, 0.3, 1, 1], [-0.95, 0.35, 0.1, 0.72]], buds: 3 },
+  { name: "daylily-2", kind: "daylily", seed: 29, bend: -0.4, blooms: [[-0.35, 0.45, 0.85, 1.05]], buds: 4 },
+  { name: "daylily-3", kind: "daylily", seed: 5, bend: 0.35, blooms: [[0.7, 0.4, 0.5, 0.95], [-0.7, 0.5, 0.35, 0.85]], buds: 2 },
+  { name: "forgetmenot-1", kind: "forgetmenot", seed: 17, bend: -0.5, count: 44, pitch: 0.75 },
+  { name: "forgetmenot-2", kind: "forgetmenot", seed: 41, bend: 0.4, count: 38, pitch: 1.05 },
+  { name: "forgetmenot-3", kind: "forgetmenot", seed: 8, bend: -0.3, count: 30, pitch: 0.5 },
+];
+const RED = { deep: [92, 6, 22], mid: [214, 26, 40], light: [255, 128, 104], gold: [255, 190, 52], green: [150, 170, 50] };
+const BLUE = { deep: [28, 52, 168], mid: [78, 134, 244], light: [172, 212, 255] };
+const GREEN = { deep: [18, 40, 30], mid: [52, 92, 58], light: [128, 164, 104] };
+const W = 800, H = 1100, CX = 400, CY = 400;
+
+const add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const unit = (a) => { const l = Math.hypot(...a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+const mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
+const LIGHT = unit([-0.45, 0.8, 0.6]);
+
+function random(seed) {
+  return () => {
+    seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function painter(ctx, scale, pitch) {
+  const parts = []; // { z, paint }
+  const turn = ([x, y, z]) => [x, y * Math.cos(pitch) - z * Math.sin(pitch), y * Math.sin(pitch) + z * Math.cos(pitch)];
+  const project = (p) => {
+    const [x, y, z] = turn(p);
+    const k = scale * (7 / (7 - z));
+    return [CX + x * k, CY - y * k, z];
+  };
+  const css = (rgb, z) => {
+    const fog = Math.min(1.05, Math.max(0.45, 0.86 + z * 0.2)); // the far side is darker
+    return `rgb(${rgb.map((v) => Math.round(Math.min(255, v * fog))).join()})`;
+  };
+  const shape = (points, rgb, z = 0) => {
+    const p = points.map(project);
+    const depth = p.reduce((t, a) => t + a[2], 0) / p.length + z, style = css(rgb, depth);
+    parts.push({ z: depth, paint() {
+      ctx.fillStyle = ctx.strokeStyle = style; ctx.lineWidth = 0.9; ctx.lineJoin = "round";
+      ctx.beginPath(); p.forEach((a, k) => (k ? ctx.lineTo(a[0], a[1]) : ctx.moveTo(a[0], a[1]))); ctx.closePath(); ctx.fill(); ctx.stroke();
+    } });
+  };
+  const line = (points, width, colour) => {
+    const p = points.map(project);
+    for (let i = 1; i < p.length; i++) {
+      const a = p[i - 1], b = p[i], z = (a[2] + b[2]) / 2, w = width(i / p.length), style = css(colour(i / p.length), z);
+      parts.push({ z, paint() {
+        ctx.lineCap = "round"; ctx.lineWidth = w; ctx.strokeStyle = style;
+        ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+      } });
+    }
+  };
+  // A curved sheet. at(s, v) is a point on it and colour(s, v, light) its colour; s runs along it and v from -1 to 1 across.
+  const sheet = (n, m, at, colour) => {
+    const rows = Array.from({ length: n + 1 }, (_, i) => Array.from({ length: m + 1 }, (_, j) => at(i / n, (j / m) * 2 - 1)));
+    for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) {
+      const q = [rows[i][j], rows[i][j + 1], rows[i + 1][j + 1], rows[i + 1][j]];
+      const face = unit(turn(cross(add(q[2], q[0], -1), add(q[3], q[1], -1))));
+      shape(q, colour(i / n, ((j + 0.5) / m) * 2 - 1, Math.abs(dot(face, LIGHT))));
+    }
+  };
+  const finish = () => parts.sort((a, b) => a.z - b.z).forEach((p) => p.paint());
+  return { shape, line, sheet, finish };
+}
+
+// The stem and its leaves lie behind the flowers, so they are painted straight away.
+function stem(ctx, f, width, top, leaves) {
+  const at = (s) => [CX + f.bend * 260 * s * s, CY + s * (H - CY + 10)];
+  for (const [side, from, length] of leaves) {
+    const [x, y] = at(from);
+    const tip = [x + side * length * 0.75, y - length * 0.62], knee = [x + side * length * 0.16, y - length * 0.8], w = width * 1.5;
+    for (const [k, style] of [[1, "#1c3a2b"], [0.45, "#2f5a3e"], [0.08, "#6d9468"]]) {
+      ctx.fillStyle = style;
+      ctx.beginPath(); ctx.moveTo(x - w * k * 0.3, y); ctx.quadraticCurveTo(knee[0] - w * k, knee[1] - w * k, ...tip);
+      ctx.quadraticCurveTo(knee[0] + w * k, knee[1] + w * k, x + w * k * 0.3, y); ctx.fill();
+    }
+  }
+  for (const [w, style, shift] of [[width, "#1b2a26", 0], [width * 0.6, "#33503f", -width * 0.1], [width * 0.2, "#6f8f6c", -width * 0.27]]) {
+    ctx.lineWidth = w; ctx.strokeStyle = style; ctx.lineCap = "round";
+    ctx.beginPath();
+    for (let i = 0; i <= 60; i++) { const [x, y] = at(top + (1 - top) * (i / 60)); if (i) ctx.lineTo(x + shift, y); else ctx.moveTo(x + shift, y); }
+    ctx.stroke();
+  }
+}
+
+function daylily(ctx, f) {
+  const rnd = random(f.seed);
+  const near = (v, d) => v + (rnd() - 0.5) * 2 * d;
+  const p = painter(ctx, 205, 0);
+  const joint = [0, -0.45, -0.55]; // where the flowers leave the stem
+
+  const petal = (from, axis, out, size, inner) => {
+    const side = cross(axis, out), n = 44, length = (inner ? 1.5 : 1.42) * size;
+    const wide = (inner ? near(0.36, 0.02) : near(0.215, 0.015)) * size, curl = near(1.75, 0.18), phase = rnd() * 6, waves = near(19, 3), twist = near(0, 0.22);
+    const spine = [from], ways = [];
+    for (let i = 0; i <= n; i++) {
+      const s = i / n, angle = 0.3 + curl * s ** 1.55;
+      const dir = add(add([0, 0, 0], axis, Math.cos(angle)), out, Math.sin(angle));
+      ways.push(add(add([0, 0, 0], axis, -Math.sin(angle)), out, Math.cos(angle)));
+      spine.push(add(spine[i], dir, length / n));
+    }
+    p.sheet(n, 14, (s, v) => {
+      const i = Math.round(s * n), normal = ways[i];
+      const half = wide * (0.16 + 0.84 * Math.sin(Math.PI * Math.min(1, s * 0.94 + 0.03) ** 1.15) ** 0.85) * (s > 0.97 ? 0.5 : 1);
+      const ruffle = Math.sin(s * waves + phase + (v > 0 ? 2 : 0)) * (inner ? 0.055 : 0.02) * size * v ** 4 * Math.min(1, s * 2.5);
+      const across = unit(add(side, normal, twist * s));
+      return add(add(spine[i], across, v * half), normal, ruffle - v * v * half * 0.3 + Math.abs(v) ** 0.6 * 0.02 * size);
+    }, (s, v, lit) => {
+      const vein = 0.5 + 0.5 * Math.cos(v * 26);
+      let rgb = mix(RED.deep, RED.mid, Math.min(1, 0.2 + lit * 0.95));
+      rgb = mix(rgb, RED.light, Math.min(0.75, lit ** 4 * 0.42 + Math.abs(v) ** 6 * 0.4));
+      rgb = mix(rgb, RED.deep, vein * 0.13 + 0.45 * Math.exp(-(((s - 0.42) / 0.1) ** 2)) * (1 - Math.abs(v) * 0.5)); // a dark ring around the throat
+      if (Math.abs(v) < 0.09) rgb = mix(rgb, inner ? RED.gold : RED.light, 0.5 * (1 - s));
+      const throat = Math.max(0, Math.min(1, (0.36 - 0.07 * Math.abs(v) - s) / 0.11));
+      return mix(rgb, mix(RED.green, RED.gold, Math.min(1, s * 5)).map((c) => c * (0.6 + lit * 0.45)), throat);
+    });
+  };
+
+  const bud = (from, dir, size) => {
+    const right = unit(cross(dir, [0.1, 0.2, 1])), high = cross(right, dir);
+    p.sheet(20, 16, (s, v) => {
+      const r = size * 0.15 * Math.sin(Math.PI * Math.min(1, s * 0.97 + 0.02)) ** 0.7 * (0.75 + s * 0.4), a = v * Math.PI;
+      return add(add(add(from, dir, s * size), right, Math.cos(a) * r), high, Math.sin(a) * r);
+    }, (s, v, lit) => mix(mix(GREEN.mid, GREEN.light, lit), mix(RED.deep, RED.mid, 0.3 + lit * 0.7), Math.min(1, s * 1.7 + 0.1 * Math.cos(v * 9.4))));
+  };
+
+  const link = (to, width) => p.line(Array.from({ length: 13 }, (_, k) => {
+    const s = k / 12;
+    return add(add(joint, add(to, joint, -1), s), [0, 1, 0], -0.12 * Math.sin(s * Math.PI));
+  }), () => width, (s) => mix(GREEN.mid, GREEN.light, s * 0.6));
+
+  for (const [x, y, z, size] of f.blooms) {
+    const axis = unit([x, y, z]);
+    const from = f.blooms.length > 1 ? [x * 0.55, y * 0.35 - 0.1, z * 0.35 - 0.4] : [0.1, -0.15, -0.4];
+    link(from, 9);
+    const right = unit(cross(axis, [0, 1, 0.01])), high = cross(right, axis), roll = near(0.25, 0.25);
+    for (let k = 0; k < 6; k++) {
+      const a = roll + (k * Math.PI) / 3 + near(0, 0.06);
+      petal(from, axis, add(add([0, 0, 0], right, Math.cos(a)), high, Math.sin(a)), size, k % 2 === 0);
+    }
+    for (let k = 0; k < 7; k++) {
+      const a = (k / 6) * 2 * Math.PI, long = (k === 6 ? 1.42 : near(1.14, 0.08)) * size, points = [from];
+      const spread = add(add([0, 0, 0], right, Math.cos(a) * 0.26), high, Math.sin(a) * 0.2 - 0.1);
+      for (let i = 1; i <= 24; i++) points.push(add(points[i - 1], unit(add(add(axis, spread), high, (i / 24) ** 2 * 0.75)), long / 24));
+      p.line(points, (s) => 4.6 - s * 1.6, (s) => mix(RED.gold, [255, 130, 92], s));
+      const end = points[24], tilt = near(0.6, 0.6);
+      const way = add(add([0, 0, 0], right, Math.cos(tilt)), high, Math.sin(tilt)), up = cross(way, axis);
+      p.shape(Array.from({ length: 14 }, (_, i) => add(add(end, way, Math.cos(i * 0.449) * 0.062), up, Math.sin(i * 0.449) * 0.02)), k === 6 ? [255, 224, 150] : [86, 40, 24], 0.03);
+    }
+  }
+  for (let k = 0; k < f.buds; k++) {
+    const side = k % 2 ? 1 : -1, dir = unit([side * near(0.55, 0.3), near(0.95, 0.15), near(-0.35, 0.2)]);
+    const from = add(joint, dir, near(1.12, 0.16));
+    link(from, 8);
+    bud(from, dir, near(0.72, 0.16));
+  }
+  stem(ctx, f, 17, 0.12, [[-1, 0.92, 330], [1, 0.98, 400]]);
+  p.finish();
+}
+
+function forgetmenot(ctx, f) {
+  const rnd = random(f.seed);
+  const near = (v, d) => v + (rnd() - 0.5) * 2 * d;
+  const p = painter(ctx, 235, f.pitch);
+  const root = [0, -0.75, 0];
+  const total = f.count + 9;
+  for (let i = 0; i < total; i++) {
+    // Even spacing over a dome, the buds around its edge.
+    const bud = i >= f.count, up = bud ? near(0.02, 0.12) : 1 - (i + 0.5) / f.count * 0.95, a = i * 2.39996 + near(0, 0.16);
+    const flat = Math.sqrt(Math.max(0, 1 - up * up));
+    const facing = unit([Math.cos(a) * flat, up, Math.sin(a) * flat]);
+    const reach = near(bud ? 1.12 : 0.98, 0.07);
+    const middle = [facing[0] * reach, facing[1] * reach * 0.62 - 0.1, facing[2] * reach];
+    const knee = add([0, 0, 0], middle, 0.35);
+    p.line(Array.from({ length: 11 }, (_, k) => {
+      const s = k / 10;
+      return add(add(add([0, 0, 0], root, (1 - s) ** 2), knee, 2 * s * (1 - s)), middle, s * s);
+    }), (s) => 5 - s * 2, (s) => mix(GREEN.mid, GREEN.light, s * 0.5));
+    const right = unit(cross(facing, [0.13, 1, 0.21])), high = cross(right, facing);
+    const on = (x, y, lift = 0) => add(add(add(middle, right, x), high, y), facing, lift);
+    if (bud) {
+      const r = near(0.05, 0.012), tone = mix([232, 142, 190], BLUE.mid, rnd() * 0.8);
+      for (const [k, shade] of [[1, 0.7], [0.62, 1], [0.25, 1.2]])
+        p.shape(Array.from({ length: 16 }, (_, j) => on(Math.cos(j * 0.3927) * r * k, Math.sin(j * 0.3927) * r * k)), tone.map((v) => v * shade), 0.02 * (1 - k));
+      continue;
+    }
+    const size = near(0.215, 0.025), roll = rnd() * 6, tint = rnd() * 0.3;
+    for (let k = 0; k < 5; k++) {
+      const way = roll + (k * 2 * Math.PI) / 5, c = Math.cos(way), s0 = Math.sin(way), cup = near(0.05, 0.03);
+      p.sheet(16, 10, (s, v) => {
+        const far = Math.sin((s * Math.PI) / 2); // closer steps near the rounded end
+        const along = size * far, wide = v * size * (far < 0.58 ? 0.12 + 0.3 * (far / 0.58) ** 0.8 : 0.42 * Math.sqrt(Math.max(0, 1 - ((far - 0.58) / 0.42) ** 2)));
+        return on(c * along - s0 * wide, s0 * along + c * wide, cup * s * s - v * v * 0.02 + k * 0.002);
+      }, (s, v, lit) => {
+        let rgb = mix(BLUE.deep, BLUE.mid, Math.min(1, 0.35 + lit * 0.8));
+        rgb = mix(rgb, BLUE.light, Math.min(0.8, tint + lit ** 3 * 0.35 + s ** 5 * 0.25));
+        if (Math.abs(v) < 0.12) rgb = mix(rgb, BLUE.deep, 0.22);
+        return s < 0.25 ? mix(rgb, [244, 248, 255], 0.85 * (1 - Math.abs(v) * 0.4)) : rgb;
+      });
+    }
+    const dot = (r, rgb, lift) => p.shape(Array.from({ length: 18 }, (_, j) => on(Math.cos(j * 0.349) * r, Math.sin(j * 0.349) * r, 0.02)), rgb, lift);
+    dot(size * 0.2, [255, 206, 60], 0.12);
+    dot(size * 0.07, [120, 74, 20], 0.125);
+  }
+  stem(ctx, f, 11, (0.75 * 225 * Math.cos(f.pitch)) / (H - CY), [[-1, 0.42, 190], [1, 0.56, 220], [-1, 0.8, 230]]);
+  p.finish();
+}
+
+for (const f of FLOWERS) {
+  const canvas = Object.assign(document.createElement("canvas"), { id: f.name, width: W, height: H });
+  document.body.append(canvas);
+  ({ daylily, forgetmenot })[f.kind](canvas.getContext("2d"), f);
+}
+document.body.dataset.done = "";
+</script>

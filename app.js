@@ -489,8 +489,8 @@ function search() {
     : [el("p", { textContent: "Ingen fugl med det navn. Prøv en del af navnet." })]));
 }
 
-// The top lilies lean out of the way while the user reads further down.
-addEventListener("scroll", () => $("lilies").classList.toggle("aside", scrollY > 60), { passive: true });
+// The top flowers lean out of the way while the user reads further down.
+addEventListener("scroll", () => $("flowers").classList.toggle("aside", scrollY > 60), { passive: true });
 
 // --- Buttons -------------------------------------------------------------
 

@@ -4,7 +4,7 @@ Tag et billede af en fugl, få dens danske navn, og læg den i din samling.
 
 **Prøv appen: https://lumpaclumpa.github.io/Fugle-Fanger/**
 
-<img src="docs/aabning.png" width="260" alt="Appens åbning med røde og blå edderkoppeliljer langs kanten: en hånd tager et billede af en rødhals med en telefon">
+<img src="docs/aabning.png" width="260" alt="Appens åbning med røde dagliljer og blå forglemmigejer langs kanten: en hånd tager et billede af en rødhals med en telefon">
 
 ## Det kan appen
 
@@ -54,7 +54,7 @@ python3 -m http.server 8000
 | `store.js` | Samlingen på telefonen og sikkerhedskopien |
 | `intro.js` | Åbningsanimationen |
 | `scene.js` | Rødhalsen og himlen øverst i samlingen, som følger klokken og årstiden |
-| `flowers/` | Edderkoppeliljerne langs kanten. De er tegnet af `tools/lilies.html` |
+| `flowers/` | Dagliljerne og forglemmigejerne langs kanten. De er tegnet af `tools/flowers.html` |
 | `sw.js` | Gemmer appen på telefonen, så den virker uden internet |
 | `species.json` | Danske og latinske navne, antal observationer (`n`) og artens plads i modellens svar (`c`) |
 
